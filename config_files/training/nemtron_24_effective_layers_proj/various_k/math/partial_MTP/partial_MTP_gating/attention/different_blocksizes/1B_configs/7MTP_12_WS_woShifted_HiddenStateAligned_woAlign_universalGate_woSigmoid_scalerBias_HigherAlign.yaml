@@ -20,7 +20,7 @@ settings:
     # test_dataset_path: ${settings.data_dir_math}/Nemotron-CC-Math-v1_train_4plus_part19.pbin
   intervals:
     training_log_interval_in_steps: 10
-    checkpointing_interval_in_steps: 9500 # 3 checkpoints
+    checkpointing_interval_in_steps: 2000 # 3 checkpoints
     evaluation_interval_in_steps: 99999999
   consistency_enforcement:
     enforce_tokens_per_step_consistency: true
@@ -28,7 +28,7 @@ settings:
     enforce_last_step_evaluated: false
     enforce_last_step_checkpointed: false
   step_profile:
-    gradient_accumulation_steps: 24 # 16 GPUs --> 1.5M tokens per step
+    gradient_accumulation_steps: 3 # 128 GPUs --> 1.5M tokens per step
     local_train_micro_batch_size: 2
     sequence_length: 2048
     dp_degree:
@@ -270,7 +270,7 @@ checkpoint_saving:
       component_key: checkpoint_saving_strategy
       variant_key: save_k_most_recent_checkpoints_strategy
       config:
-        k: -1
+        k: 3
     checkpoint_saving_execution:
       component_key: checkpoint_saving_execution
       variant_key: dcp
@@ -474,7 +474,7 @@ optimizer:
     lr: 0.0005
     adamw_betas: [0.9, 0.95]
     adamw_eps: 1e-8
-    weight_decay: 0.015 #1/(28000*0,0005)
+    weight_decay: 0.15
     weight_decay_groups_excluded: [embedding, layernorm, pytorch_rms_norm]
     wrapped_model:
       instance_key: initialized_model
@@ -511,10 +511,10 @@ evaluation_subscriber:
   variant_key: wandb
   config:
     global_rank: ${settings.cuda_env.global_rank}
-    project: nemotron_MATH_PartialMTP_Gating_1Bmodel
+    project: nemotron_MATH_PartialMTP_Gating_1Bmodel_paper
     mode: ${settings.wandb_mode}
-    experiment_id: MARVIN_12Block_ScalerBias_UniversalGate_${model_raw.config.gates_bias}_AlignedHidden${loss_fn.config.hidden_state_alignment_weight}_NormEmbds${model_raw.config.use_per_iter_norms_tokens_embds}_k=${model_raw.config.n_layer}_L=${model_raw.config.recurrent_blocks_max_recurrences}_${model_raw.config.recurrent_blocks_indices}_${settings.experiment_id}
-    tags: [new_runs, MTP]
+    experiment_id: HighWD${optimizer.config.weight_decay}_12Block_ScalerBias_UniversalGate_${model_raw.config.gates_bias}_AlignedHidden${loss_fn.config.hidden_state_alignment_weight}_NormEmbds${model_raw.config.use_per_iter_norms_tokens_embds}_k=${model_raw.config.n_layer}_L=${model_raw.config.recurrent_blocks_max_recurrences}_${model_raw.config.recurrent_blocks_indices}_${settings.experiment_id}
+    tags: [new_runs, high_WD, MTP, block_size]
     directory: ${settings.wandb_path}
     config_file_path: ${settings.config_file_path}
 

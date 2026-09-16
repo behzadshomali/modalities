@@ -28,7 +28,7 @@ settings:
     enforce_last_step_evaluated: false
     enforce_last_step_checkpointed: false
   step_profile:
-    gradient_accumulation_steps: 3 # eight gpus
+    gradient_accumulation_steps: 1 # 24 gpus
     local_train_micro_batch_size: 5 # 12
     sequence_length: 2048
     dp_degree:
