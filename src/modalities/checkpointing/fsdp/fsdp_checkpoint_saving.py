@@ -1,4 +1,5 @@
 import json
+import shutil
 from enum import Enum
 from pathlib import Path
 
@@ -273,8 +274,9 @@ class DCPCheckpointSaving(CheckpointSavingExecutionABC):
             num_target_tokens=training_progress.num_target_tokens,
         )
         if folder_path_to_delete.exists():
-            # unlink removes the file
-            folder_path_to_delete.rmdir()
+            # a DCP checkpoint is a folder containing one .distcp shard per rank plus .metadata,
+            # so it is never empty; Path.rmdir() would raise OSError. Remove the whole tree instead.
+            shutil.rmtree(folder_path_to_delete)
         else:
             raise CheckpointingError(
                 f"Checkpoint folder {folder_path_to_delete} could not be removed. It does not exist!"

@@ -1,7 +1,9 @@
 import os
+from functools import partial
 from pathlib import Path
 
 import torch
+from omegaconf import DictConfig
 from torch.distributed.checkpoint.default_planner import _EmptyStateDictLoadPlanner
 from torch.distributed.checkpoint.filesystem import FileSystemReader
 from torch.distributed.checkpoint.metadata import STATE_DICT_TYPE
@@ -82,6 +84,16 @@ def convert_config_file(dcp_checkpoint_dir: str, output_dir: str, model_key: str
     return config_dst
 
 
+def _offline_warmstart_resolver_fun(var_name: str, checkpoint_dir: str) -> DictConfig:
+    """Stands in for the `warmstart_env` resolver when a config is read outside of training.
+
+    See `load_dcp_config` for why this is needed.
+    """
+    if var_name != "checkpoint_paths":
+        raise ValueError(f"Unknown variable name {var_name}. Should be 'checkpoint_paths'.")
+    return DictConfig({"checkpoint_folder_path": checkpoint_dir})
+
+
 def load_dcp_config(dcp_checkpoint_dir: str) -> tuple[str, ConfigDictType]:
     with EnvOverride({"LOCAL_RANK": "0", "RANK": "0", "WORLD_SIZE": "1"}):
         config_src: str | None = find_yaml_config_in_dir(dcp_checkpoint_dir)
@@ -89,7 +101,18 @@ def load_dcp_config(dcp_checkpoint_dir: str) -> tuple[str, ConfigDictType]:
             config_src = find_yaml_config_in_dir(str(Path(dcp_checkpoint_dir).parent))
         if config_src is None:
             raise FileNotFoundError("No YAML config file found in checkpoint directory or its parent.")
-        dcp_config = load_app_config_dict(Path(config_src), experiment_id="-1")
+        # A run that was requeued stores its *warmstart* config next to the checkpoints, and that
+        # config interpolates `${warmstart_env:checkpoint_paths}` -- a resolver registered only by
+        # the `modalities warmstart` entrypoint, which passes the last_checkpoint_info file. Since
+        # OmegaConf resolves the whole file eagerly, without a stand-in here every checkpoint from
+        # a resumed run is unloadable outside training (evaluation, conversion, inference).
+        # Pointing it at the checkpoint we are loading anyway keeps the config self-consistent.
+        resolver_funs = {
+            "warmstart_env": partial(_offline_warmstart_resolver_fun, checkpoint_dir=dcp_checkpoint_dir)
+        }
+        dcp_config = load_app_config_dict(
+            Path(config_src), experiment_id="-1", additional_resolver_funs=resolver_funs
+        )
         return config_src, dcp_config
 
 

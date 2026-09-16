@@ -3,12 +3,17 @@ from pathlib import Path
 import torch
 import torch.distributed.checkpoint as dcp
 import torch.nn as nn
+from torch.distributed.checkpoint.default_planner import DefaultLoadPlanner
 from torch.distributed.fsdp import FullyShardedDataParallel as FSDP
 from torch.distributed.fsdp import ShardingStrategy
 from torch.optim import Optimizer
 
 from modalities.checkpointing.checkpoint_loading import DistributedCheckpointLoadingIF, FSDP1CheckpointLoadingIF
-from modalities.checkpointing.stateful.app_state import AppState
+from modalities.checkpointing.stateful.app_state import (
+    AppState,
+    ModelOnlyAppStateView,
+    OptimizerLRSchedulerAppStateView,
+)
 from modalities.running_env.env_utils import MixedPrecisionSettings
 from modalities.utils.logger_utils import get_logger
 
@@ -126,8 +131,31 @@ class DCPCheckpointLoading(DistributedCheckpointLoadingIF):
         """
 
         get_logger().info(f"Loading distributed checkpoint on rank {self._global_rank}.")
+        # The load is split into two phases so the model is loaded strictly while the
+        # optimizer/lr_scheduler load is tolerant of missing keys:
+        #
+        #   1. Model (strict): a genuinely missing/renamed model weight should still raise,
+        #      so we keep the default strict planner.
+        #   2. Optimizer + lr_scheduler (tolerant, allow_partial_load=True):
+        #      get_optimizer_state_dict eagerly materializes optimizer state (via
+        #      _init_optim_state) for *every* trainable parameter, but the checkpoint only
+        #      stores state for parameters that actually received a gradient. Parameters
+        #      that never get a gradient (e.g. modules whose forward is currently unused,
+        #      such as latent_thoughts / halt_block when do_shifted_input is False) have no
+        #      saved momentum_buffer; without allow_partial_load the load raises
+        #      "Missing key in checkpoint state_dict". The freshly zero-initialized state
+        #      for those parameters is kept as-is, which is correct.
+        #
+        # Both views keep the same top-level keys as AppState.state_dict ("model",
+        # "optimizer", "lr_scheduler"), so their flattened FQNs match the checkpoint.
         dcp.load(
-            state_dict={"app": app_state},
+            state_dict={"app": ModelOnlyAppStateView(app_state)},
             checkpoint_id=checkpoint_dir_path,
         )
+        dcp.load(
+            state_dict={"app": OptimizerLRSchedulerAppStateView(app_state)},
+            checkpoint_id=checkpoint_dir_path,
+            planner=DefaultLoadPlanner(allow_partial_load=True),
+        )
+        app_state.mark_loaded()
         get_logger().info(f"Distributed checkpoint loaded on rank {self._global_rank}.")

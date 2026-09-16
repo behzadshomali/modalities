@@ -101,6 +101,15 @@ def get_default_muon_param_groups(model, weight_decay, weight_decay_groups_exclu
             },
         ]
 
+    # Drop empty param groups. With weight-decay exclusion enabled we always construct
+    # the full set of (muon/non-muon) x (wd/no-wd) groups, but for a given model some of
+    # these can end up with zero parameters. An empty group is a no-op for the optimizer,
+    # leaves no trace when the optimizer state is saved (flatten_optimizer_state_dict keys
+    # everything by parameter FQN), yet breaks loading: torch's _unflatten_optim_state_dict
+    # does pg_state[-1]["params"][0] per in-memory group and raises IndexError on an empty
+    # one. Removing empty groups keeps save/load symmetric and avoids that crash.
+    param_groups = [group for group in param_groups if len(group["params"]) > 0]
+
     _assert_completeness_of_muon_param_groups(model, param_groups)
     return param_groups
 

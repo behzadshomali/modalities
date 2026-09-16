@@ -112,6 +112,17 @@ class AppState(Stateful):
             )
         self._is_loaded = True
 
+    def mark_loaded(self) -> None:
+        """Marks this AppState as loaded.
+
+        Used by checkpoint-loading paths that populate the model/optimizer/lr_scheduler
+        directly (e.g. the split model-strict / optimizer-tolerant DCP load) instead of
+        going through ``load_state_dict``, so the ``is_loaded`` guard stays consistent.
+        """
+        if self._is_loaded:
+            raise RuntimeError("Cannot mark AppState as loaded twice. State dict has already been loaded.")
+        self._is_loaded = True
+
 
 class StateRetrieverIF(ABC):
     """State retriever interface for loading and getting state dicts of
@@ -239,3 +250,55 @@ class LRSchedulerStateRetriever(StateRetrieverIF):
         # in ``job_config`` remain unchanged when resuming from a checkpoint, this
         # approach is safe. We call ``copy()`` here to ensure extra safety.
         app_state.lr_scheduler.load_state_dict(copy.deepcopy(state_dict))
+
+
+class ModelOnlyAppStateView(Stateful):
+    """Stateful view exposing only the model portion of an AppState.
+
+    Used to run a *strict* DCP load of the model (so genuinely missing model weights
+    still raise), separately from the optimizer/lr_scheduler load. The top-level "model"
+    key matches the layout produced by ``AppState.state_dict``, so the flattened FQNs
+    (``app.model.*``) line up with the checkpoint.
+    """
+
+    def __init__(self, app_state: AppState):
+        self._app_state = app_state
+
+    def state_dict(self) -> dict[str, Any]:
+        return {StatefulComponents.MODEL.value: ModelStateRetriever.get_state_dict(app_state=self._app_state)}
+
+    def load_state_dict(self, state_dict: dict[str, Any]) -> None:
+        ModelStateRetriever.load_state_dict_(
+            app_state=self._app_state, state_dict=state_dict[StatefulComponents.MODEL.value]
+        )
+
+
+class OptimizerLRSchedulerAppStateView(Stateful):
+    """Stateful view exposing the optimizer (and lr_scheduler) portion of an AppState.
+
+    Used to run a *tolerant* DCP load (``allow_partial_load=True``) of the optimizer state.
+    This is required because ``get_optimizer_state_dict`` eagerly materializes optimizer
+    state for every trainable parameter, while the checkpoint only stores state for
+    parameters that actually received a gradient; parameters that never get a gradient
+    have no saved momentum_buffer and would otherwise trigger "Missing key" on load.
+    """
+
+    def __init__(self, app_state: AppState):
+        self._app_state = app_state
+
+    def state_dict(self) -> dict[str, Any]:
+        sd = {StatefulComponents.OPTIMIZER.value: OptimizerStateRetriever.get_state_dict(app_state=self._app_state)}
+        if self._app_state.lr_scheduler is not None:
+            sd[StatefulComponents.LR_SCHEDULER.value] = LRSchedulerStateRetriever.get_state_dict(
+                app_state=self._app_state
+            )
+        return sd
+
+    def load_state_dict(self, state_dict: dict[str, Any]) -> None:
+        OptimizerStateRetriever.load_state_dict_(
+            app_state=self._app_state, state_dict=state_dict[StatefulComponents.OPTIMIZER.value]
+        )
+        if self._app_state.lr_scheduler is not None:
+            LRSchedulerStateRetriever.load_state_dict_(
+                app_state=self._app_state, state_dict=state_dict[StatefulComponents.LR_SCHEDULER.value]
+            )
