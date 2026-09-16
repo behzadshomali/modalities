@@ -25,6 +25,7 @@ export CC=gcc
 
 # NCCL/UCX settings
 export TORCH_NCCL_ASYNC_ERROR_HANDLING=1
+export PYTHONDONTWRITEBYTECODE=1
 export NCCL_IB_TIMEOUT=50
 export UCX_RC_TIMEOUT=4s
 export NCCL_SOCKET_IFNAME=ib0
@@ -56,6 +57,8 @@ srun singularity exec --nv \
     torchrun \
       --node_rank=$SLURM_NODEID \
       --rdzv_endpoint=$MASTER_ADDR:$MASTER_PORT \
+  --rdzv_id=$SLURM_ARRAY_JOB_ID\_$SLURM_ARRAY_TASK_ID \
+  --rdzv_conf=join_timeout=1800,last_call_timeout=60 \
       --rdzv-id test_pp \
       --nnodes $SLURM_JOB_NUM_NODES \
       --nproc_per_node 4 \

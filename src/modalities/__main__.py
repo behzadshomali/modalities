@@ -138,13 +138,24 @@ def CMD_entry_point_run_modalities(
     required=True,
     help="Path to the file containing the model and optimizer checkpoint paths from the last successful checkpoint.",
 )
-def CMD_entry_point_warmstart_modalities(config_file_path: Path, last_checkpoint_info_file_path: Path):
+@click.option(
+    "--experiment_id",
+    type=str,
+    default=None,
+    help="Optional experiment ID to use for this run. If not provided, it will be derived from the config file path.",
+)
+def CMD_entry_point_warmstart_modalities(
+    config_file_path: Path, last_checkpoint_info_file_path: Path, experiment_id: Optional[str] = None
+):
     """Entrypoint to run the model warmstart.
 
     Args:
         config_file_path (Path): Path to the YAML warmstart config file.
         last_checkpoint_info_file_path (Path): Path to the file containing the model and
             optimizer checkpoint paths from the last successful checkpoint.
+        experiment_id (Optional[str]): Optional experiment ID to use for this run.
+            Pass the same ID across requeued job segments so that all segments share a single
+            experiment folder (and therefore a single last_checkpoint_info.json). Default is None.
     """
 
     def get_last_checkpoint_resolver_fun(var_name: str, last_checkpoint_info_file_path: Path) -> dict[str, str]:
@@ -159,8 +170,8 @@ def CMD_entry_point_warmstart_modalities(config_file_path: Path, last_checkpoint
             get_last_checkpoint_resolver_fun, last_checkpoint_info_file_path=last_checkpoint_info_file_path
         )
     }
-    with CudaEnv(process_group_backend=ProcessGroupBackendType.nccl):
-        main_obj = Main(config_file_path, additional_resolver_funs=resolver_funs)
+    with CudaEnv(process_group_backend=ProcessGroupBackendType.nccl, timeout_s=3600):
+        main_obj = Main(config_file_path, additional_resolver_funs=resolver_funs, experiment_id=experiment_id)
         components = main_obj.build_components(components_model_type=TrainingComponentsInstantiationModel)
         main_obj.run(components)
 

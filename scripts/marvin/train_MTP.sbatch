@@ -18,6 +18,7 @@
 export CXX=g++
 export CC=gcc
 export TORCH_NCCL_ASYNC_ERROR_HANDLING=1
+export PYTHONDONTWRITEBYTECODE=1
 export NCCL_IB_TIMEOUT=50
 export UCX_RC_TIMEOUT=4s
 export NCCL_IB_RETRY_CNT=10
@@ -61,6 +62,8 @@ srun --ntasks="$SLURM_JOB_NUM_NODES" --ntasks-per-node=1 \
   --nproc_per_node=$DEVICES_PER_NODE \
   --rdzv_backend=c10d \
   --rdzv_endpoint=$MASTER_ADDR:$MASTER_PORT \
+  --rdzv_id=$SLURM_ARRAY_JOB_ID\_$SLURM_ARRAY_TASK_ID \
+  --rdzv_conf=join_timeout=1800,last_call_timeout=60 \
   $(which modalities) run --config_file_path $CONFIG_FILE
 
 echo "END TIME: $(date)"
