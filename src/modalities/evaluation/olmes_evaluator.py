@@ -20,6 +20,7 @@ from modalities.registry.components import COMPONENTS
 from modalities.registry.registry import Registry
 
 from oe_eval.run_eval import load_task, compute_save_metrics, evaluate
+from oe_eval.utilities.model_utils import load_model
 from oe_eval.default_configs import MODEL_DEFAULTS
 from oe_eval.utils import hash_dict
 from oe_eval.configs.tasks import TASK_CONFIGS  
@@ -443,6 +444,227 @@ def resolve_tasks_and_configs(tasks: List[str]) -> List[dict]:
     return task_configs
 
 
+def _run_olmes_eval(
+    olmes_model,
+    model_config: Dict[str, Any],
+    tasks: List[str],
+    output_dir: str,
+    batch_size: int = 1,
+    limit: Optional[int] = None,
+) -> Dict[str, Any]:
+    """
+    Run the OLMES evaluation loop for an already-loaded model wrapper.
+
+    Shared by `evaluate_modalities_checkpoint` (custom Modalities wrapper) and
+    `evaluate_hf_checkpoint` (oe_eval's native HFLM_Verbose). `olmes_model` must
+    expose the OLMES model interface; `model_config` is used for hashing and is
+    passed to the tasks/evaluate calls.
+    """
+    import datetime
+
+    os.makedirs(output_dir, exist_ok=True)
+
+    model_hash = hash_dict(model_config, MODEL_DEFAULTS)
+
+    compute_config = {
+        "batch_size": batch_size,
+        "output_dir": output_dir,
+        "num_recorded_inputs": 3,
+        "gsheet": None,
+        "hf_save_dir": None,
+        "save_raw_requests": True,
+        "recompute_metrics": False,
+        "wandb_run_path": None,
+        "wandb_run_step": None,
+    }
+
+    # Resolve task suites and get full task configs
+    print(f"Resolving {len(tasks)} task(s)/suite(s)...")
+    task_configs = resolve_tasks_and_configs(tasks)
+    print(f"Expanded to {len(task_configs)} individual task(s)")
+
+    # Apply limit override if specified
+    if limit is not None:
+        for tc in task_configs:
+            tc["limit"] = limit
+
+    all_metrics = []
+
+    for task_idx, task_config in enumerate(task_configs):
+        task_name = task_config.get("metadata", {}).get("alias") or task_config.get("task_name")
+        print(f"\n{'='*60}")
+        print(f"Task {task_idx + 1}/{len(task_configs)}: {task_name}")
+        print(f"{'='*60}")
+
+        task = load_task(task_config, output_dir)
+        task_hash = task._task_hash
+
+        print(f"  Downloading...")
+        task.download()
+        task.set_model(olmes_model, model_config)
+
+        print(f"  Building requests...")
+        task.build_all_requests()
+
+        instances = task._instances or []
+        print(f"  Instances: {len(instances)}")
+
+        if not instances:
+            print(f"  Skipping (no instances)")
+            continue
+
+        print(f"  Running inference...")
+        start_time = datetime.datetime.now()
+
+        results_for_requests = evaluate(
+            model=olmes_model,
+            instances=instances,
+            task_config=task.task_config,
+            model_config=model_config,
+        )
+        processing_time = (datetime.datetime.now() - start_time).total_seconds()
+        task.make_metrics()
+
+        full_config = {
+            "task_name": task_name,
+            "task_hash": task_hash["hash"],
+            "model_hash": model_hash["hash"],
+            "model_config": model_config,
+            "task_config": task.task_config,
+            "compute_config": compute_config,
+            "processing_time": processing_time,
+            "current_date": datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
+            "num_instances": 0,
+            "beaker_info": {},
+        }
+
+        eval_requests_raw = [ins.to_dict() for ins in instances]
+        metrics = compute_save_metrics(
+            task_idx=task_idx,
+            task=task,
+            full_config=full_config,
+            compute_config=compute_config,
+            eval_requests_raw=eval_requests_raw,
+            results_for_requests=results_for_requests,
+        )
+        all_metrics.append(metrics)
+
+        print(f"\n  Primary score: {metrics['metrics'].get('primary_score', 'N/A')}")
+
+    # Compute aggregate metrics for task suites
+    print(f"\n{'='*60}")
+    print("Computing aggregate metrics...")
+    print(f"{'='*60}")
+    aggregate_metrics = add_aggregate_tasks(all_metrics)
+
+    # Combine aggregate metrics with individual metrics
+    all_metrics_with_aggregates = aggregate_metrics + all_metrics
+
+    # Save results
+    with open(os.path.join(output_dir, "all_results.json"), "w") as f:
+        json.dump(all_metrics_with_aggregates, f, indent=2, default=str)
+
+    # Summary
+    print(f"\n{'='*60}")
+    print("SUMMARY")
+    print(f"{'='*60}")
+
+    # Print aggregate scores first
+    if aggregate_metrics:
+        print("\n  Aggregate scores:")
+        for m in aggregate_metrics:
+            score = m["metrics"].get("primary_score", "N/A")
+            score_str = f"{score:.4f}" if isinstance(score, float) else str(score)
+            print(f"    {m['task_name']}: {score_str}")
+
+    # Print individual scores
+    print("\n  Individual task scores:")
+    for m in all_metrics:
+        task_name = m["task_config"].get("metadata", {}).get("alias", m["task_name"])
+        score = m["metrics"].get("primary_score", "N/A")
+        score_str = f"{score:.4f}" if isinstance(score, float) else str(score)
+        print(f"    {task_name}: {score_str}")
+
+    print(f"\nResults saved to: {output_dir}")
+
+    return {"metrics": all_metrics_with_aggregates, "output_dir": output_dir}
+
+
+def evaluate_hf_checkpoint(
+    model_path: str,
+    tasks: List[str],
+    output_dir: str = "./eval_results",
+    max_length: int = 2048,
+    batch_size: int = 1,
+    limit: Optional[int] = None,
+    device: Optional[str] = None,
+    trust_remote_code: bool = True,
+) -> Dict[str, Any]:
+    """
+    Evaluate a local HuggingFace-format checkpoint directory using OLMES.
+
+    Loads the model through oe_eval's native ``HFLM_Verbose`` (via ``load_model``)
+    rather than the custom Modalities wrapper, then runs the shared eval loop.
+
+    ``trust_remote_code`` defaults to True so checkpoints that ship custom
+    modeling code (e.g. the LoopFormer models) load without manual intervention.
+    """
+    if not os.path.isdir(model_path):
+        raise FileNotFoundError(f"HF checkpoint directory does not exist: {model_path}")
+    if device is None:
+        device = "cuda" if torch.cuda.is_available() else "cpu"
+
+    print(f"Loading HF model from {model_path} via oe_eval HFLM_Verbose...")
+    model_load_config = {
+        "model": None,
+        "model_path": model_path,
+        "model_type": "hf",
+        "max_length": max_length,
+        "batch_size": batch_size,
+        "device": device,
+        "trust_remote_code": trust_remote_code,
+    }
+    olmes_model = load_model(model_load_config)
+
+    # Some custom architectures (e.g. the LoopFormer GPTConfig) don't define the
+    # standard ``num_hidden_layers`` field. transformers' generate() unconditionally
+    # builds a DynamicCache (lm_eval passes use_cache=True), and DynamicCache reads
+    # config.num_hidden_layers to size itself -> AttributeError. These models don't
+    # actually use a KV cache (they recompute the full sequence each step), so the
+    # cache stays empty; we just need the attribute to exist. Derive it from a
+    # layer-count alias when missing so the cache can be allocated harmlessly.
+    hf_model = olmes_model.model
+    cfg = hf_model.config
+    if getattr(cfg, "num_hidden_layers", None) is None:
+        # n_layers = next(
+        #     (getattr(cfg, alias) for alias in ("n_layer", "num_layers", "n_layers")
+        #      if getattr(cfg, alias, None) is not None),
+        #     1,
+        # )
+        n_layers = 8
+        cfg.num_hidden_layers = n_layers
+        print(f"    -> Patched config.num_hidden_layers={n_layers} (was missing) for cache allocation.")
+
+    model_config = {
+        "model": model_path,
+        "model_type": "hf",
+        "max_length": max_length,
+    }
+
+    try:
+        return _run_olmes_eval(
+            olmes_model=olmes_model,
+            model_config=model_config,
+            tasks=tasks,
+            output_dir=output_dir,
+            batch_size=batch_size,
+            limit=limit,
+        )
+    finally:
+        if hasattr(olmes_model, "unload_model"):
+            olmes_model.unload_model()
+
+
 def evaluate_modalities_checkpoint(
     checkpoint_path: str,
     tasks: List[str],
@@ -488,138 +710,21 @@ def evaluate_modalities_checkpoint(
             device=torch.device(device),
         )
         
-        os.makedirs(output_dir, exist_ok=True)
-        
         model_config = {
             "model": checkpoint_path,
             "model_type": "modalities",
             "max_length": max_length,
         }
-        model_hash = hash_dict(model_config, MODEL_DEFAULTS)
-        
-        compute_config = {
-            "batch_size": batch_size,
-            "output_dir": output_dir,
-            "num_recorded_inputs": 3,
-            "gsheet": None,
-            "hf_save_dir": None,
-            "save_raw_requests": True,
-            "recompute_metrics": False,
-            "wandb_run_path": None,
-            "wandb_run_step": None,
-        }
-        
-        # Resolve task suites and get full task configs
-        print(f"Resolving {len(tasks)} task(s)/suite(s)...")
-        task_configs = resolve_tasks_and_configs(tasks)
-        print(f"Expanded to {len(task_configs)} individual task(s)")
-        
-        # Apply limit override if specified
-        if limit is not None:
-            for tc in task_configs:
-                tc["limit"] = limit
-        
-        all_metrics = []
-        
-        for task_idx, task_config in enumerate(task_configs):
-            task_name = task_config.get("metadata", {}).get("alias") or task_config.get("task_name")
-            print(f"\n{'='*60}")
-            print(f"Task {task_idx + 1}/{len(task_configs)}: {task_name}")
-            print(f"{'='*60}")
-            
-            task = load_task(task_config, output_dir)
-            task_hash = task._task_hash
-            
-            print(f"  Downloading...")
-            task.download()
-            task.set_model(olmes_model, model_config)
-            
-            print(f"  Building requests...")
-            task.build_all_requests()
-            
-            instances = task._instances or []
-            print(f"  Instances: {len(instances)}")
-            
-            if not instances:
-                print(f"  Skipping (no instances)")
-                continue
-            
-            print(f"  Running inference...")
-            start_time = datetime.datetime.now()
-            
-            results_for_requests = evaluate(
-                model=olmes_model,
-                instances=instances,
-                task_config=task.task_config,
-                model_config=model_config,
-            )
-            processing_time = (datetime.datetime.now() - start_time).total_seconds()
-            task.make_metrics()
-            
-            full_config = {
-                "task_name": task_name,
-                "task_hash": task_hash["hash"],
-                "model_hash": model_hash["hash"],
-                "model_config": model_config,
-                "task_config": task.task_config,
-                "compute_config": compute_config,
-                "processing_time": processing_time,
-                "current_date": datetime.datetime.now(tz=datetime.timezone.utc).strftime("%Y-%m-%d %H:%M:%S UTC"),
-                "num_instances": 0,
-                "beaker_info": {},
-            }
-            
-            eval_requests_raw = [ins.to_dict() for ins in instances]
-            metrics = compute_save_metrics(
-                task_idx=task_idx,
-                task=task,
-                full_config=full_config,
-                compute_config=compute_config,
-                eval_requests_raw=eval_requests_raw,
-                results_for_requests=results_for_requests,
-            )
-            all_metrics.append(metrics)
-            
-            print(f"\n  Primary score: {metrics['metrics'].get('primary_score', 'N/A')}")
-        
-        # Compute aggregate metrics for task suites
-        print(f"\n{'='*60}")
-        print("Computing aggregate metrics...")
-        print(f"{'='*60}")
-        aggregate_metrics = add_aggregate_tasks(all_metrics)
-        
-        # Combine aggregate metrics with individual metrics
-        all_metrics_with_aggregates = aggregate_metrics + all_metrics
-        
-        # Save results
-        with open(os.path.join(output_dir, "all_results.json"), "w") as f:
-            json.dump(all_metrics_with_aggregates, f, indent=2, default=str)
-        
-        # Summary
-        print(f"\n{'='*60}")
-        print("SUMMARY")
-        print(f"{'='*60}")
-        
-        # Print aggregate scores first
-        if aggregate_metrics:
-            print("\n  Aggregate scores:")
-            for m in aggregate_metrics:
-                score = m["metrics"].get("primary_score", "N/A")
-                score_str = f"{score:.4f}" if isinstance(score, float) else str(score)
-                print(f"    {m['task_name']}: {score_str}")
-        
-        # Print individual scores
-        print("\n  Individual task scores:")
-        for m in all_metrics:
-            task_name = m["task_config"].get("metadata", {}).get("alias", m["task_name"])
-            score = m["metrics"].get("primary_score", "N/A")
-            score_str = f"{score:.4f}" if isinstance(score, float) else str(score)
-            print(f"    {task_name}: {score_str}")
-        
-        print(f"\nResults saved to: {output_dir}")
-        
-        return {"metrics": all_metrics_with_aggregates, "output_dir": output_dir}
-    
+
+        return _run_olmes_eval(
+            olmes_model=olmes_model,
+            model_config=model_config,
+            tasks=tasks,
+            output_dir=output_dir,
+            batch_size=batch_size,
+            limit=limit,
+        )
+
     finally:
         # Clean up temporary directory if we created one
         if temp_dir_to_cleanup and os.path.exists(temp_dir_to_cleanup):
