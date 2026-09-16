@@ -609,6 +609,7 @@ class GPT2ModelFactory:
         use_softmax_gating: Optional[bool] = False,
         need_mtp_logits: Optional[bool] = True,
         detach_lm_head_for_mtp: Optional[bool] = False,
+        ws_gate_ablation_mode: Optional[str] = None,
     ) -> GPT2LLM:
         config = dict(
             sample_key=sample_key,
@@ -661,6 +662,7 @@ class GPT2ModelFactory:
             use_softmax_gating=use_softmax_gating,
             need_mtp_logits=need_mtp_logits,
             detach_lm_head_for_mtp=detach_lm_head_for_mtp,
+            ws_gate_ablation_mode=ws_gate_ablation_mode,
         )
         if use_meta_device and use_weight_tying:
             raise ValueError(
