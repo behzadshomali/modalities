@@ -179,3 +179,13 @@ Eurolingua_tokenizer/*
 results/*
 src/modalities/notebooks/figures/*
 alex_paper/*
+# Analysis-script caches (recomputable from the corresponding *.py in the repo root)
+.gate_dist_cache/
+.gate_pos_cache/
+.gate_pos_tag_cache/
+.mtp_alignment_cache/
+.similarity_cache/
+Loop_MTP_paper_exp/.ppl_cache/
+
+# OLMES (allenai/olmes) is cloned in-tree and carries its own .git
+olmes/
