@@ -1,0 +1,81 @@
+#!/bin/bash
+#SBATCH --job-name=5mtp_for_sim
+#SBATCH --output=/leonardo_scratch/large/userexternal/bshomali/MTP_woAlignemnt_small/logs/mtp_loop_paper/%x-%A_%a.out
+#SBATCH --error=/leonardo_scratch/large/userexternal/bshomali/MTP_woAlignemnt_small/logs/mtp_loop_paper/%x-%A_%a.err
+#SBATCH --gpus-per-node=4
+#SBATCH --nodes=30
+#SBATCH --partition=boost_usr_prod
+#SBATCH --time=6:30:59
+#SBATCH --exclusive
+#SBATCH --account=euhpc_e05_119
+#SBATCH --cpus-per-task=32
+#SBATCH --ntasks-per-node=1
+#SBATCH --qos=normal
+#SBATCH --mem=0       
+#SBATCH --array=0-0
+
+export CXX=g++
+export CC=gcc
+export TORCH_NCCL_ASYNC_ERROR_HANDLING=1
+export PYTHONDONTWRITEBYTECODE=1
+export NCCL_IB_TIMEOUT=50
+export UCX_RC_TIMEOUT=4s
+export NCCL_SOCKET_IFNAME=ib0
+export GLOO_SOCKET_IFNAME=ib0
+export NCCL_IB_RETRY_CNT=10
+
+export DEVICES_PER_NODE=4
+export NUM_NODES="$SLURM_JOB_NUM_NODES"
+# export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
+export OMP_NUM_THREADS="8"
+ 
+set -x
+
+WORKING_DIR=/leonardo_work/EUHPC_D21_101/bshomali/modalities/
+cd $WORKING_DIR
+
+
+source $(conda info --base)/etc/profile.d/conda.sh
+conda activate /leonardo_work/EUHPC_D21_101/bshomali/conda-envs/modaltities  
+source ~/export_env_variables.sh
+
+
+CONFIG_FILES=(
+  # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/alignment_sweep/5MTP_align0.1.yaml"
+  "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/alignment_sweep/5MTP_align0.01.yaml"
+  # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/alignment_sweep/5MTP_align0.2.yaml"
+  # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/alignment_sweep/5MTP_align0.3.yaml"
+  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/alignment_sweep/5MTP_align0.4.yaml"
+  # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/alignment_sweep/5MTP_align0.5.yaml"
+  # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/alignment_sweep/5MTP_align0.05.yaml"
+  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/alignment_sweep/5MTP_align0.15.yaml"
+)
+
+export CONFIG_FILE=${CONFIG_FILES[$SLURM_ARRAY_TASK_ID]}
+
+MASTER_ADDR=$(scontrol show hostnames $SLURM_JOB_NODELIST | head -n 1)
+MASTER_PORT=$((6000 + SLURM_ARRAY_TASK_ID))
+ 
+
+echo "START TIME: $(date)"
+begin_time=$(date +%s) 
+
+srun --ntasks="$SLURM_JOB_NUM_NODES" --ntasks-per-node=1 \
+  torchrun \
+  --nnodes=$SLURM_JOB_NUM_NODES \
+  --nproc_per_node=$DEVICES_PER_NODE \
+  --rdzv_backend=c10d \
+  --rdzv_endpoint=$MASTER_ADDR:$MASTER_PORT \
+  --rdzv_id=$SLURM_ARRAY_JOB_ID\_$SLURM_ARRAY_TASK_ID \
+  --rdzv_conf=join_timeout=1800,last_call_timeout=60 \
+  $(which modalities) run --config_file_path $CONFIG_FILE
+
+echo "END TIME: $(date)"
+echo "=== FINISHED ==="
+end_time=$(date +%s)
+
+elapsed_seconds=$((end_time - begin_time))
+elapsed_hours=$(awk "BEGIN {printf \"%.2f\", $elapsed_seconds/3600}")
+
+echo "Elapsed time: $elapsed_hours hours"
+ 
