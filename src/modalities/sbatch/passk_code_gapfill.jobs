@@ -1,0 +1,96 @@
+# Gap-fill job list for the task3 pass@k evaluation -- the CODE arm.
+#
+#   sbatch --array=0-41 --export=ALL,JOBS_LIST=$PWD/src/modalities/sbatch/passk_code_gapfill.jobs \
+#          src/modalities/sbatch/evaluate_passk.sbatch
+#
+# Format is the sbatch's own: "<checkpoint_idx>|<task>|<shard_index>|<num_shards>",
+# indices into the CHECKPOINTS array in evaluate_passk.sbatch:
+#   0 baseline  1 T=3  2 T=5  3 T=7  4 T=9
+#
+# What this list covers (submitted 2026-10-19):
+#
+#   * T=9 HumanEval shard 1/4 -- the only HumanEval cell that never landed.
+#     Shards 0, 2 and 3 (41 docs each) completed after the 2026-09-20 summary;
+#     shard 1 died of the _get_logits OOM at 15.2 h. 41 docs, resubmitted at
+#     batch-size 32 (the sbatch applies that automatically for ckpt idx 4).
+#   * T=9 MATH-500 shards 0, 1, 3, 4 -- shard 2 is complete and shard 0 has a
+#     partial chunk; chunk-level _complete_task000.json markers mean completed
+#     chunks are skipped, so shard 0 only finishes its remainder and shard 2 is
+#     left out of the list entirely (nothing to recompute).
+#   * MBPP for ALL FIVE checkpoints -- never run: every prior attempt died in
+#     4.5 minutes to the compute_gold_bpb stub bug (KeyError: 'model_resps',
+#     all 10 mbpp tasks of job 57979066). passk_tasks.py now drops that flag
+#     (_drop_gold_bpb), validated by an 8-doc smoke run before this submission.
+#
+# The empty shard-dir skeletons the dead mbpp jobs left behind
+# (passk_mbpp_3shot__modalities_passk/<run>/step_27864/shard_*_of_00N, zero
+# files inside) were verified empty and removed first: merge_shards.py refuses
+# a root that mixes shard layouts, and the new runs use different shard counts.
+#
+# Shard counts. Measured code rates (batch-size 64): baseline ~1.9 min/doc,
+# T=9 ~25-35 min/doc (T=9 HumanEval shards of 41 docs needed ~20 h). MBPP
+# prompts are shorter than HumanEval's (baseline estimate ~1.1 min/doc vs 1.9),
+# so the counts below leave >= 30% margin under the 23:59 cap. T=9 runs at
+# batch-size 32, which costs some throughput on top -- hence 20-way there.
+# A walltime kill only loses the current chunk (<= 64 docs), not the shard.
+
+# --- T=9 HumanEval: the one missing shard ------------------------------------
+4|codex_humaneval:3shot::modalities:passk|1|4
+
+# --- T=9 MATH-500: finish the 164/500 partial --------------------------------
+4|minerva_math_500::modalities:passk|0|5
+4|minerva_math_500::modalities:passk|1|5
+4|minerva_math_500::modalities:passk|3|5
+4|minerva_math_500::modalities:passk|4|5
+
+# --- MBPP: all five checkpoints ----------------------------------------------
+# baseline (m0x4lpif), 500 docs, unsharded (~13h; internally chunked at 64 docs)
+0|mbpp:3shot::modalities:passk|0|1
+# T=3 (ofswku5a)
+1|mbpp:3shot::modalities:passk|0|3
+1|mbpp:3shot::modalities:passk|1|3
+1|mbpp:3shot::modalities:passk|2|3
+# T=5 (v6xhkbsy)
+2|mbpp:3shot::modalities:passk|0|5
+2|mbpp:3shot::modalities:passk|1|5
+2|mbpp:3shot::modalities:passk|2|5
+2|mbpp:3shot::modalities:passk|3|5
+2|mbpp:3shot::modalities:passk|4|5
+# T=7 (cup1kxkr)
+3|mbpp:3shot::modalities:passk|0|8
+3|mbpp:3shot::modalities:passk|1|8
+3|mbpp:3shot::modalities:passk|2|8
+3|mbpp:3shot::modalities:passk|3|8
+3|mbpp:3shot::modalities:passk|4|8
+3|mbpp:3shot::modalities:passk|5|8
+3|mbpp:3shot::modalities:passk|6|8
+3|mbpp:3shot::modalities:passk|7|8
+# T=9 (3uc8vgsu), batch-size 32
+4|mbpp:3shot::modalities:passk|0|20
+4|mbpp:3shot::modalities:passk|1|20
+4|mbpp:3shot::modalities:passk|2|20
+4|mbpp:3shot::modalities:passk|3|20
+4|mbpp:3shot::modalities:passk|4|20
+4|mbpp:3shot::modalities:passk|5|20
+4|mbpp:3shot::modalities:passk|6|20
+4|mbpp:3shot::modalities:passk|7|20
+4|mbpp:3shot::modalities:passk|8|20
+4|mbpp:3shot::modalities:passk|9|20
+4|mbpp:3shot::modalities:passk|10|20
+4|mbpp:3shot::modalities:passk|11|20
+4|mbpp:3shot::modalities:passk|12|20
+4|mbpp:3shot::modalities:passk|13|20
+4|mbpp:3shot::modalities:passk|14|20
+4|mbpp:3shot::modalities:passk|15|20
+4|mbpp:3shot::modalities:passk|16|20
+4|mbpp:3shot::modalities:passk|17|20
+4|mbpp:3shot::modalities:passk|18|20
+4|mbpp:3shot::modalities:passk|19|20
+
+# --- Before quoting any number -----------------------------------------------
+# merge_shards.py --require-complete only checks that shard/chunk DIRECTORIES
+# exist, not that each holds a task-*-metrics.json, so a walltime kill can pass
+# the check and yield a silently partial merge. collect_passk_results.py
+# compares num_instances against the benchmark's document count (gsm8k 1319,
+# minerva_math_500 500, codex_humaneval 164, mbpp 500) and labels shortfalls
+# partial -- run it after merging and read its status column.
