@@ -55,6 +55,23 @@ def dense_config(method: str, lam: float, lr_scale: float = 1.0) -> str:
     return t
 
 
+def dense_init_control_config() -> str:
+    """Paper dense recipe (seed 42), but initialized the way the looped runs effectively were.
+
+    The "gpt2" init regexes never reach looped trunk blocks, so looped models trained with a
+    PyTorch-default-init trunk and N(0, 0.02) wte/lm_head. The paper's dense baseline instead had a
+    fully N(0, 0.02) + scaled-init trunk. This run gives the dense model the looped init, which
+    measures how much of the dense-vs-looped gap the init difference explains.
+    """
+    t = DENSE_BASE.read_text()
+    t = _sub(t, "            seed: 540", "            seed: 42")
+    t = _sub(t, "        model_type: gpt2\n",
+             "        model_type: gpt2_trunk_default_init  # init control: trunk keeps PyTorch default init, like the looped runs\n")
+    t = _sub(t, "    experiment_id: SEED540_266M_BASELINE_k=", "    experiment_id: INITCTRL_trunkDefaultInit_266M_BASELINE_k=")
+    t = _sub(t, "    tags: [BASELINE, seed]", "    tags: [BASELINE, init_control]")
+    return t
+
+
 def loop_config(method: str, lam: float, row: str) -> str:
     assert row in ("gate", "lastonly")
     t = LOOP_T5_BASE.read_text()
@@ -116,6 +133,12 @@ def main() -> None:
                 written.append(name)
     for name in sorted(written):
         print(f"stage_a1/{name}")
+    ctrl = HERE / "controls"
+    ctrl.mkdir(exist_ok=True)
+    (ctrl / "dense_initcontrol_trunkDefaultInit.yaml").write_text(dense_init_control_config())
+    (HERE / "smoke" / "dense_initcontrol.yaml").write_text(smoke_config(dense_init_control_config()))
+    print("controls/dense_initcontrol_trunkDefaultInit.yaml")
+    print("smoke/dense_initcontrol.yaml")
 
 
 if __name__ == "__main__":

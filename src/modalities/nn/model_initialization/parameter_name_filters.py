@@ -12,6 +12,11 @@ class WeightInitTypes(Enum):
 
 class SupportWeightInitModels(Enum):
     GPT2 = "gpt2"
+    # Control for the LoopMTP init confound: the "gpt2" regexes only reach transformer.h.<i>.attn/mlp,
+    # so in looped models (transformer.h.0.gpt2_blocks.<j>...) only wte/wpe/lm_head get N(0, std) and
+    # the trunk keeps PyTorch's default init. This profile does exactly that on any GPT2LLM, so a dense
+    # model can be trained with the looped models' effective init.
+    GPT2_TRUNK_DEFAULT_INIT = "gpt2_trunk_default_init"
     COCA = "coca"
 
 
@@ -75,6 +80,16 @@ NAMED_PARAMETER_INIT_GROUPS = {
                 r"transformer\.lm_head\.weight",
                 r"aux_top\.lm_head\.weight",
             ]
+        ),
+    },
+    SupportWeightInitModels.GPT2_TRUNK_DEFAULT_INIT: {
+        WeightInitTypes.PLAIN: RegexFilter(
+            weights=[r"transformer\.wte\.weight", r"transformer\.wpe\.weight", r"transformer\.lm_head\.weight"],
+            biases=[r"transformer\.lm_head\.bias"],
+        ),
+        WeightInitTypes.SCALED: RegexFilter(weights=[]),
+        WeightInitTypes.SCALED_EMBED: RegexFilter(
+            weights=[r"transformer\.wte\.weight", r"transformer\.wpe\.weight", r"transformer\.lm_head\.weight"]
         ),
     },
     SupportWeightInitModels.COCA: {
