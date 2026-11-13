@@ -35,6 +35,7 @@ source ~/export_env_variables.sh
 
 SMOKE_ROOT=/leonardo_scratch/large/userexternal/bshomali/pubmtp/smoke
 export WANDB_MODE_M=DISABLED
+export HF_HUB_OFFLINE=1  # compute nodes have no internet; the GPT-2 tokenizer is in the HF_HOME cache
 mkdir -p "$SMOKE_ROOT/logs"
 # The reload goes through the downstream-eval loader, which imports oe_eval: use the OLMES venv
 # exactly as evaluate_bpb.sbatch does.
