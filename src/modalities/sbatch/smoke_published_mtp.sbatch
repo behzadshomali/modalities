@@ -21,7 +21,9 @@
 #SBATCH --account=aifac_s07_154
 
 set -euo pipefail
-: "${CONFIG:?set CONFIG to a smoke config path}"
+# RELOAD_ONLY=1 skips training and runs the reload check on every smoke checkpoint already on disk.
+RELOAD_ONLY=${RELOAD_ONLY:-0}
+[ "$RELOAD_ONLY" = 1 ] || : "${CONFIG:?set CONFIG to a smoke config path}"
 export CXX=g++ CC=gcc TORCH_NCCL_ASYNC_ERROR_HANDLING=1 PYTHONDONTWRITEBYTECODE=1 OMP_NUM_THREADS=8
 export TORCHINDUCTOR_CACHE_DIR=/tmp/inductor_${SLURM_JOB_ID}  # node-local: avoids the shared-cache race seen before
 
@@ -32,19 +34,29 @@ conda activate /leonardo_work/AIFAC_S07_154/bshomali/conda-envs/modaltities
 source ~/export_env_variables.sh
 
 SMOKE_ROOT=/leonardo_scratch/large/userexternal/bshomali/pubmtp/smoke
-NAME=$(basename "$CONFIG" .yaml)
-export CHECKPOINT_SAVING_PATH=$SMOKE_ROOT/ckpt/${NAME}_${SLURM_JOB_ID}
 export WANDB_MODE_M=DISABLED
-mkdir -p "$CHECKPOINT_SAVING_PATH" "$SMOKE_ROOT/logs"
-echo "START $(date) $NAME on $(hostname)"
+mkdir -p "$SMOKE_ROOT/logs"
+# The reload goes through the downstream-eval loader, which imports oe_eval: use the OLMES venv
+# exactly as evaluate_bpb.sbatch does.
+OLMES_PY=/leonardo_work/AIFAC_S07_154/bshomali/olmes/.venv/bin/python
 
-torchrun --standalone --nnodes=1 --nproc_per_node=4 "$(which modalities)" run --config_file_path "$CONFIG"
+if [ "$RELOAD_ONLY" = 1 ]; then
+  mapfile -t INFOS < <(find "$SMOKE_ROOT/ckpt" -name last_checkpoint_info.json | sort)
+else
+  NAME=$(basename "$CONFIG" .yaml)
+  export CHECKPOINT_SAVING_PATH=$SMOKE_ROOT/ckpt/${NAME}_${SLURM_JOB_ID}
+  mkdir -p "$CHECKPOINT_SAVING_PATH"
+  echo "START $(date) $NAME on $(hostname)"
+  torchrun --standalone --nnodes=1 --nproc_per_node=4 "$(which modalities)" run --config_file_path "$CONFIG"
+  mapfile -t INFOS < <(find "$CHECKPOINT_SAVING_PATH" -name last_checkpoint_info.json)
+fi
 
-INFO=$(find "$CHECKPOINT_SAVING_PATH" -name last_checkpoint_info.json | head -1)
+for INFO in "${INFOS[@]}"; do
 CKPT=$(python -c "import json,sys;print(json.load(open(sys.argv[1]))['checkpoint_folder_path'])" "$INFO")
-echo "last checkpoint: $CKPT"
+RUN=$(basename "$(dirname "$(dirname "$INFO")")")
+echo "last checkpoint ($RUN): $CKPT"
 
-python - "$CKPT" "$SMOKE_ROOT/converted/${NAME}_${SLURM_JOB_ID}" <<'EOF'
+"$OLMES_PY" - "$CKPT" "$SMOKE_ROOT/converted/${RUN}_${SLURM_JOB_ID}" <<'EOF'
 import sys, torch
 from modalities.evaluation.olmes_evaluator import load_modalities_model
 ckpt, out_dir = sys.argv[1], sys.argv[2]
@@ -61,4 +73,5 @@ keys = [k for k in ("aux_mtp_logits", "aux_top_logits") if k in out]
 print("forward ok, aux outputs:", {k: tuple(out[k].shape) for k in keys})
 assert keys
 EOF
-echo "SMOKE OK $NAME $(date)"
+echo "SMOKE OK $RUN $(date)"
+done
