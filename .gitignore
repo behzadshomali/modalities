@@ -189,3 +189,6 @@ Loop_MTP_paper_exp/.ppl_cache/
 
 # OLMES (allenai/olmes) is cloned in-tree and carries its own .git
 olmes/
+
+# Large local data file (exceeds GitHub 100MB limit)
+src/modalities/notebooks/train.jsonl
