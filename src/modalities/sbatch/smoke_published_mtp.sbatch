@@ -65,7 +65,7 @@ model, _, cfg = load_modalities_model(checkpoint_path=ckpt, converted_output_dir
 model = model.cuda().eval()
 aux = [n for n, _ in model.named_parameters() if n.startswith(("aux_mtp", "aux_top"))]
 print(f"reloaded: {sum(p.numel() for p in model.parameters()):,} params, {len(aux)} aux tensors")
-aux_type = (cfg.get("model_raw", {}).get("config", {}) or {}).get("aux_mtp_type")
+aux_type = getattr(model, "aux_mtp_type", None)  # the rebuilt model carries its own setting
 assert bool(aux) == bool(aux_type), f"aux_mtp_type={aux_type!r} but {len(aux)} aux tensors after reload"
 x = torch.randint(0, 50000, (1, 256), device="cuda")
 with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
