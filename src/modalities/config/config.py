@@ -89,6 +89,12 @@ class CLMCrossEntropyWithPenaltyLossConfig(CLMCrossEntropyLossConfig):
     prediction_key: str
     penalty_alpha: float
 
+
+class CLMCrossEntropyWithPenaltyAuxMTPLossConfig(CLMCrossEntropyWithPenaltyLossConfig):
+    # Published-MTP baseline term (DeepSeek-MTP / TOP); requires model aux_mtp_type.
+    aux_mtp_weight: Annotated[float, Field(ge=0.0)] = 0.0
+    aux_top_window: PositiveInt = 4096
+
 class CLMMTPCrossEntropyLossConfig(CLMCrossEntropyLossConfig):
     target_key: str
     prediction_key: str
@@ -143,6 +149,8 @@ class MTPCrossEntropyLossIterHiddenStateAlignedConfig(CLMCrossEntropyLossConfig)
     alignment_schedule: Literal["shifted", "next_token", "permuted"] = "shifted"
     alignment_permutation_seed: int = 42
     detach_lm_head_for_mtp: bool = False
+    aux_mtp_weight: Annotated[float, Field(ge=0.0)] = 0.0
+    aux_top_window: PositiveInt = 4096
 
 
 # Checkpointing

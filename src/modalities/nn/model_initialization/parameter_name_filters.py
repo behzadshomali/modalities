@@ -38,6 +38,13 @@ NAMED_PARAMETER_INIT_GROUPS = {
                 r"transformer\.wpe\.weight",
                 # lm_head weights (although usually tied with transformer.wte.weight)
                 r"transformer\.lm_head\.weight",
+                # aux-MTP baselines (models/gpt2/aux_mtp.py): the DeepSeek MTP block is initialized
+                # like a dense trunk block; the TOP head like lm_head
+                r"aux_mtp\.block\.attn\.(q_attn|k_attn|v_attn|c_proj)\.weight",
+                r"aux_mtp\.block\.mlp\.(W|V|W_2)\.weight",  # SwiGLU
+                r"aux_mtp\.block\.mlp\.(c_fc|c_proj)\.weight",  # gelu
+                r"aux_mtp\.proj\.weight",
+                r"aux_top\.lm_head\.weight",
             ],
             biases=[
                 # NOTE: some bias terms might not be present due to user configuration
@@ -55,6 +62,9 @@ NAMED_PARAMETER_INIT_GROUPS = {
                 r"transformer\.h\.\d+\.attn\.c_proj\.weight",
                 r"transformer\.h\.\w+\.mlp\.W_2.weight",  # SwiGLU
                 r"transformer\.h\.\w+\.mlp\.c_proj\.weight",  # gelu
+                r"aux_mtp\.block\.attn\.c_proj\.weight",
+                r"aux_mtp\.block\.mlp\.W_2\.weight",  # SwiGLU
+                r"aux_mtp\.block\.mlp\.c_proj\.weight",  # gelu
             ]
         ),
         WeightInitTypes.SCALED_EMBED: RegexFilter(
@@ -63,6 +73,7 @@ NAMED_PARAMETER_INIT_GROUPS = {
                 r"transformer\.wte\.weight",
                 r"transformer\.wpe\.weight",
                 r"transformer\.lm_head\.weight",
+                r"aux_top\.lm_head\.weight",
             ]
         ),
     },

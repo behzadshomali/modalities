@@ -9,6 +9,94 @@ from torch.nn import CrossEntropyLoss
 from modalities.batch import InferenceResultBatch
 
 
+# softmax(W - d) over the next-occurrence distance d decays like exp(-d), so entries beyond
+# d = 64 carry relative mass < e^-64, which is invisible in fp32. Truncating the window there is
+# therefore exact for any window_size >= 64, and it avoids materializing a [B, S, V] target.
+TOP_EFFECTIVE_WINDOW = 64
+
+
+def top_listnet_loss(top_logits: torch.Tensor, labels: torch.Tensor, window_size: int = 4096) -> torch.Tensor:
+    """Token Order Prediction loss (Zuhri et al., 2025, arXiv:2508.19228, Eq. 5 + Alg. 1).
+
+    The target at position t ranks upcoming tokens by proximity. Following the reference
+    ``seq_to_top`` applied to the already-shifted labels (labels[t] = x_{t+1}), the token
+    ``labels[t+j]`` gets score ``W - j`` at its *first* occurrence in ``labels[t : t+W]``, and every
+    other vocabulary entry gets -inf. The loss is ListNet,
+    ``-sum_v softmax(y_t)_v * log_softmax(u_TOP(h_t))_v``, averaged over positions.
+
+    Since softmax(W - j) = softmax(-j), only the first TOP_EFFECTIVE_WINDOW offsets matter in fp32,
+    so the loss gathers those log-probs instead of building the dense target. Near the end of the
+    sequence the window is cut at S (the reference pads the input with W extra tokens instead).
+    Unlike the reference triton kernel, which stores scores in fp16 (spacing 2 above 2048, which
+    ties the two nearest tokens when W=4096), the scores here are exact.
+
+    Args:
+        top_logits: [B, S, V] output of the TOP head.
+        labels: [B, S] next-token targets (already shifted).
+        window_size: W of the TOP paper (default 4096, their setting).
+    """
+    per_position, has_target = top_listnet_per_position(top_logits, labels, window_size)
+    return per_position.sum() / has_target.sum().clamp(min=1)
+
+
+def top_listnet_per_position(
+    top_logits: torch.Tensor, labels: torch.Tensor, window_size: int = 4096
+) -> tuple[torch.Tensor, torch.Tensor]:
+    """Per-position TOP ListNet loss [B, S] and the mask of positions that have a target."""
+    B, S, V = top_logits.shape
+    K = min(window_size, TOP_EFFECTIVE_WINDOW)
+    labels = labels.long()
+    pad = torch.full((B, K - 1), -1, dtype=labels.dtype, device=labels.device)
+    ids = torch.cat([labels, pad], dim=1).unfold(1, K, 1)  # [B, S, K], ids[b, t, j] = labels[b, t + j]
+    valid = (ids >= 0) & (ids < V)
+    same = ids.unsqueeze(-1) == ids.unsqueeze(-2)  # [B, S, K, K]: same[..., j, j']
+    earlier = torch.ones(K, K, dtype=torch.bool, device=ids.device).tril(diagonal=-1)  # j' < j
+    first = valid & ~(same & earlier).any(-1)
+    offsets = torch.arange(K, device=ids.device, dtype=torch.float32)
+    scores = torch.where(first, -offsets, torch.full_like(offsets, float("-inf")))
+    has_target = first.any(-1)  # True everywhere unless labels are invalid
+    target = torch.where(has_target.unsqueeze(-1), torch.softmax(scores, dim=-1), torch.zeros_like(scores))
+    target = target.nan_to_num(0.0)
+
+    logits = top_logits.float()
+    log_probs = logits.gather(-1, ids.clamp(0, V - 1)) - torch.logsumexp(logits, dim=-1, keepdim=True)
+    per_position = -(target * log_probs).sum(-1)  # [B, S]
+    return per_position, has_target
+
+
+def compute_aux_mtp_loss(
+    raw_outputs: dict, labels: torch.Tensor, ce_loss_fun: nn.Module, top_window: int
+) -> torch.Tensor | None:
+    """Raw (unweighted) loss of the published-MTP baseline head, or None if the model has none.
+
+    - "aux_mtp_logits" (DeepSeek-V3 MTP, D=1): [B, S-1, V], position i predicts x_{i+2} = labels[:, i+1].
+    - "aux_top_logits" (TOP): [B, S, V], ListNet over upcoming-token proximity.
+    """
+    if not isinstance(raw_outputs, dict):
+        return None
+    if "aux_mtp_logits" in raw_outputs:
+        aux_logits = raw_outputs["aux_mtp_logits"]
+        aux_labels = labels[:, 1:].to(aux_logits.device).long()
+        return ce_loss_fun(aux_logits.contiguous().view(-1, aux_logits.size(-1)), aux_labels.contiguous().view(-1))
+    if "aux_top_logits" in raw_outputs:
+        top_logits = raw_outputs["aux_top_logits"]
+        return top_listnet_loss(top_logits, labels.to(top_logits.device), window_size=top_window)
+    return None
+
+
+def _check_aux_mtp_consistency(aux_loss: torch.Tensor | None, aux_mtp_weight: float, tag: str) -> None:
+    if aux_mtp_weight > 0 and aux_loss is None:
+        raise ValueError(
+            f"{tag}: aux_mtp_weight={aux_mtp_weight} > 0 but the model returns no aux-MTP outputs. "
+            "Set model_raw.config.aux_mtp_type to 'deepseek' or 'top'."
+        )
+    if aux_mtp_weight == 0 and aux_loss is not None:
+        raise ValueError(
+            f"{tag}: the model has an aux-MTP head (aux_mtp_type is set) but aux_mtp_weight is 0, so the "
+            "head would never be trained. Set aux_mtp_weight > 0 or remove aux_mtp_type."
+        )
+
+
 class Loss(ABC):
     def __init__(self, tag: str):
         self._tag = tag
@@ -94,7 +182,9 @@ class CLMRecurrenceCosineSimPenaltyLoss(CLMCrossEntropyLoss):
         self, 
         target_key: str, 
         prediction_key: str, 
-        penalty_alpha: float = 1.0, 
+        penalty_alpha: float = 1.0,
+        aux_mtp_weight: float = 0.0,
+        aux_top_window: int = 4096,
         tag: str = "CLMRecurrenceCosineSimPenaltyLoss"
     ):
         """
@@ -102,10 +192,16 @@ class CLMRecurrenceCosineSimPenaltyLoss(CLMCrossEntropyLoss):
             target_key: Key to retrieve targets from the batch.
             prediction_key: Key to retrieve predictions from the batch.
             penalty_alpha: Coefficient (lambda) for the recurrence penalty term.
+            aux_mtp_weight: Weight of the published-MTP baseline term (DeepSeek-MTP / TOP), which
+                requires model aux_mtp_type. When active, the third returned element is this raw
+                aux loss (logged as the "aux" metric) instead of the penalty.
+            aux_top_window: TOP window size W (only used for aux_mtp_type="top").
             tag: Name of the loss module.
         """
         super().__init__(target_key, prediction_key, tag)
         self.penalty_alpha = penalty_alpha
+        self.aux_mtp_weight = aux_mtp_weight
+        self.aux_top_window = aux_top_window
 
     def __call__(self, *args, **kwargs) -> torch.Tensor:
         # 1. Parse arguments using the parent class logic to get raw inputs
@@ -155,6 +251,12 @@ class CLMRecurrenceCosineSimPenaltyLoss(CLMCrossEntropyLoss):
         # (1,1), (0,1), (0.5,0) --> y = 4x^2 - 4x + 1
         penalty = 4 * (recurrence_embedding_cosine_similarity ** 2) - 4 * recurrence_embedding_cosine_similarity + 1
         total_loss = ce_loss + (self.penalty_alpha * penalty)
+
+        aux_loss = compute_aux_mtp_loss(raw_outputs, labels, self.loss_fun, self.aux_top_window)
+        _check_aux_mtp_consistency(aux_loss, self.aux_mtp_weight, self.tag)
+        if aux_loss is not None:
+            total_loss = total_loss + self.aux_mtp_weight * aux_loss
+            return total_loss, ce_loss, aux_loss
 
         return total_loss, ce_loss, self.penalty_alpha * penalty
     
@@ -963,6 +1065,8 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
         alignment_schedule: str = "shifted",  # "shifted" | "next_token" | "permuted" — which future token each iteration is aligned to
         alignment_permutation_seed: int = 42,  # RNG seed for alignment_schedule="permuted"
         detach_lm_head_for_mtp: bool = False,  # DEPRECATED: detaching is now handled in the model's forward pass. Kept for config backward compatibility; this flag is ignored.
+        aux_mtp_weight: float = 0.0,  # published-MTP baseline term (DeepSeek-MTP / TOP, model aux_mtp_type); when active, the 3rd returned element is this raw aux loss instead of mtp_only_loss
+        aux_top_window: int = 4096,  # TOP window size W (aux_mtp_type="top" only)
         tag: str = "MTPCrossEntropyLossIterHiddenStateAligned",
     ):
         """Note: detach_lm_head_for_mtp is deprecated here. When lm_head/lm_head_norm
@@ -995,6 +1099,8 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
         # detach_lm_head_for_mtp is accepted for backward compat but ignored;
         # detaching is now done in the model's forward pass.
         self.loss_fun = CrossEntropyLoss(reduction="mean")
+        self.aux_mtp_weight = aux_mtp_weight
+        self.aux_top_window = aux_top_window
 
     def _resolve_alignment_shifts(self, num_iterations: int, begin_idx: int) -> list[int]:
         """Label shift applied to each supervised iteration, ordered from ``begin_idx``.
@@ -1086,7 +1192,7 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
         return total_alignment_loss / count if count > 0 else torch.tensor(0.0)
 
     def __call__(self, *args, **kwargs) -> torch.Tensor:
-        labels, _, mtp_logits_list, ponder_regularization_loss, gates, pn_tensor, alignment_weight_source, recurrence_outputs = self._parse_arguments(args, kwargs)
+        labels, model_outputs, mtp_logits_list, ponder_regularization_loss, gates, pn_tensor, alignment_weight_source, recurrence_outputs = self._parse_arguments(args, kwargs)
 
         labels = labels.to(mtp_logits_list[0].device).long()
 
@@ -1169,6 +1275,13 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
         mtp_only_loss = (mtp_loss_sum - ntp_mtp_loss) / num_mtp_heads if num_mtp_heads > 0 else 0.0
         raw_ponder = ponder_term / current_ponder_weight if current_ponder_weight != 0.0 else ponder_regularization_loss
         raw_alignment = alignment_term / self.hidden_state_alignment_weight if self.hidden_state_alignment_weight != 0.0 else alignment_loss
+
+        # Published-MTP baseline (DeepSeek-MTP / TOP) on the final representation.
+        aux_loss = compute_aux_mtp_loss(model_outputs, labels, self.loss_fun, self.aux_top_window)
+        _check_aux_mtp_consistency(aux_loss, self.aux_mtp_weight, self.tag)
+        if aux_loss is not None:
+            total_loss = total_loss + self.aux_mtp_weight * aux_loss
+            return total_loss, main_loss, aux_loss, raw_ponder, raw_alignment
         return total_loss, main_loss, mtp_only_loss, raw_ponder, raw_alignment
 
     def _parse_arguments(self, args, kwargs):

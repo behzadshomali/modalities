@@ -33,6 +33,7 @@ from modalities.config.config import (
     CheckpointSavingConfig,
     CLMCrossEntropyLossConfig,
     CLMCrossEntropyWithPenaltyLossConfig,
+    CLMCrossEntropyWithPenaltyAuxMTPLossConfig,
     CLMMTPCrossEntropyLossConfig,
     MTPCrossEntropyLossIterAlignedConfig,
     MTPCrossEntropyLossIterHiddenStateAlignedConfig,
@@ -247,7 +248,7 @@ COMPONENTS = [
         "loss",
         "clm_recurrence_cosine_sim_penalty_loss",
         CLMRecurrenceCosineSimPenaltyLoss,
-        CLMCrossEntropyWithPenaltyLossConfig,
+        CLMCrossEntropyWithPenaltyAuxMTPLossConfig,
     ),
     ComponentEntity(
         "loss",

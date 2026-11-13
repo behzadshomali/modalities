@@ -2,7 +2,7 @@ import logging
 import math
 from abc import abstractmethod
 from enum import Enum
-from typing import Annotated, Callable, List, Mapping, Optional, Any, overload, Union
+from typing import Annotated, Callable, List, Literal, Mapping, Optional, Any, overload, Union
 
 import torch
 import torch.distributed as dist
@@ -18,6 +18,7 @@ from modalities.models.components.layer_norms import (
     RMSLayerNorm,
     RMSLayerNormConfig,
 )
+from modalities.models.gpt2.aux_mtp import AUX_MTP_TYPES, DeepSeekMTPModule
 from modalities.models.model import ActivationType, NNModel, SwiGLU
 from modalities.util import parse_enum_by_name
 
@@ -417,6 +418,7 @@ class GPT2LLMConfig(BaseModel):
     iter_gradient_flow_weight: float = 1.0  # When <1.0, scales the gradient flowing back from iteration r to iteration r-1 in GroupRecursiveGPT2MTPBlock during training, which can help stabilize training when using many recurrences
     need_mtp_logits: bool = True  # When True, the forward method will return the pre-softmax logits from the combined representation block which can be used for auxiliary losses
     detach_lm_head_for_mtp: bool = False  # When True and need_mtp_logits is True, lm_head and lm_head_norm parameters are detached so they receive no gradient from the MTP auxiliary loss, while gradients still flow back through the hidden states to the recurrence blocks
+    aux_mtp_type: Optional[Literal["deepseek", "top"]] = None  # Published-MTP baseline head on the final representation (see models/gpt2/aux_mtp.py); weighted by the loss's aux_mtp_weight
 
     @model_validator(mode="after")
     def check_divisibility(self) -> "GPT2LLMConfig":
@@ -1810,6 +1812,7 @@ class GPT2LLM(NNModel):
         need_mtp_logits: bool = True,  # When True, the forward method will return the pre-softmax logits from the combined representation block which can be used for auxiliary losses
         detach_lm_head_for_mtp: bool = False,  # When True, lm_head and lm_head_norm parameters are detached for MTP logits so they are only trained by the main NTP loss; gradients still flow back through hidden states to the recurrence blocks
         ws_gate_ablation_mode: Optional[str] = None,  # None (learned), "uniform", or "last_only"; only used when aggregation_type="WS"
+        aux_mtp_type: Optional[str] = None,  # None, "deepseek" or "top": published-MTP baseline head on the final representation (models/gpt2/aux_mtp.py)
     ):
         """
         Initializes the GPT2LLM object.
@@ -1845,7 +1848,7 @@ class GPT2LLM(NNModel):
         weight_decay_groups = {
             "linear": [".attn", ".mlp", ".lm_head.weight", ".proj", ".gate_layer", ".halt_layer",],
             "embedding": [".wte", ".wpe", ".recurrence_embd", ".latent_thoughts", ".gate_bias",],
-            "layernorm": [".attention_norm", ".ffn_norm", ".lm_head_norm", ".prev_iter_embd_norm", ".embd_norm", ".kv_norms", ".kv_norms_cross", ".post_attn_norm"],
+            "layernorm": [".attention_norm", ".ffn_norm", ".lm_head_norm", ".prev_iter_embd_norm", ".embd_norm", ".kv_norms", ".kv_norms_cross", ".post_attn_norm", ".aux_norm_"],
         }
         super().__init__(weight_decay_groups=weight_decay_groups, seed=seed)
         self.sample_key = sample_key
@@ -1880,6 +1883,9 @@ class GPT2LLM(NNModel):
         self.need_mtp_logits = need_mtp_logits
         self.detach_lm_head_for_mtp = detach_lm_head_for_mtp
         self.ws_gate_ablation_mode = ws_gate_ablation_mode
+        if aux_mtp_type is not None and aux_mtp_type not in AUX_MTP_TYPES:
+            raise ValueError(f"aux_mtp_type must be None or one of {AUX_MTP_TYPES}, got {aux_mtp_type!r}")
+        self.aux_mtp_type = aux_mtp_type
 
         if return_each_recurrence_logits_entropy:
             self.recurrence_logits_entropy_stats = {}
@@ -2074,6 +2080,54 @@ class GPT2LLM(NNModel):
             self.transformer.wte.weight = (
                 self.transformer.lm_head.weight
             )  # https://paperswithcode.com/method/weight-tying
+
+        if aux_mtp_type == "deepseek":
+            # The extra block follows the backbone's own LNS convention. Looped models with
+            # use_loop_lns scale every sub-block by the fixed 1/T, so the MTP block uses 1/T too.
+            # Otherwise the depth counter is still at n_layer when the block runs (it is reset
+            # after the LM head), so get_LNS_factor gives 1/(n_layer+1): the block acts as layer L+1.
+            loop_mtp_recurrences = []
+            recurrent_idx = 0
+            for t in self.blocks_types:
+                if t in (BlockTypes.RECURSIVE, BlockTypes.GROUP_RECURSIVE, BlockTypes.GROUP_RECURSIVE_MTP):
+                    if t == BlockTypes.GROUP_RECURSIVE_MTP:
+                        loop_mtp_recurrences.append(self.max_recurrences[recurrent_idx])
+                    recurrent_idx += 1
+            if use_loop_lns and loop_mtp_recurrences:
+                aux_loop_factor = 1.0 / loop_mtp_recurrences[-1]
+                aux_lns_getter = lambda _f=aux_loop_factor: _f if self.use_LNS else 1.0
+                aux_increment_fn = lambda: None
+            else:
+                aux_lns_getter = self.get_LNS_factor
+                aux_increment_fn = self.increment_processed_layers_cnt
+            aux_block = GPT2Block(
+                n_embd=n_embd,
+                bias=bias,
+                n_head_q=n_head_q,
+                n_head_kv=n_head_kv,
+                activation_type=activation_type,
+                attention_impl=attention_implementation,
+                attention_config=attention_config,
+                dropout=dropout,
+                ffn_hidden=ffn_hidden,
+                attention_norm=attention_norm_config.norm_type.value(**dict(attention_norm_config.config)),
+                ffn_norm=ffn_norm_config.norm_type.value(**dict(ffn_norm_config.config)),
+                enforce_swiglu_hidden_dim_multiple_of=enforce_swiglu_hidden_dim_multiple_of,
+                lns_getter=aux_lns_getter,
+                increment_fn=aux_increment_fn,
+            )
+            self.aux_mtp = DeepSeekMTPModule(
+                n_embd=n_embd,
+                block=aux_block,
+                norm_factory=lambda: lm_head_norm_config.norm_type.value(**dict(lm_head_norm_config.config)),
+            )
+        elif aux_mtp_type == "top":
+            # Separate unembedding head u_TOP, same shape as lm_head and dropped at inference.
+            # The name "aux_top.lm_head" puts it in the same optimizer, weight-decay and init
+            # groups as the NTP head.
+            self.aux_top = nn.ModuleDict(
+                dict(lm_head=nn.Linear(in_features=n_embd, out_features=vocab_size, bias=False))
+            )
 
     def _check_max_recurrences(self) -> None:
         if self.blocks_types is not None:
@@ -2551,15 +2605,32 @@ class GPT2LLM(NNModel):
                 if self.training:
                     self.record_recurrence_usage_stats(layer_idx, block)
 
+        # The representation that feeds the LM head: last block output (dense), x^(T) (looped,
+        # last_only) or the gated aggregation z (looped, learned gate). The aux-MTP baselines
+        # attach here.
+        h_final = h
         if self.separate_lm_head_norm:
             # this representation is given by the last iteration of the recurrent block
             h = self.transformer.lm_head_norm[-1](h)
         else:
             h = self.transformer.lm_head_norm(h) if hasattr(self.transformer, "lm_head_norm") else h
+        h_final_normed = h
         h = self.transformer.lm_head(h) if hasattr(self.transformer, "lm_head") else h
+
+        # Aux-MTP baselines. They never touch the main logits. They must run before the LNS
+        # counter reset, because the DeepSeek block continues the depth count of a dense backbone.
+        # They are returned in eval mode too, so the loss can enforce config consistency.
+        aux_outputs = {}
+        if self.aux_mtp_type is not None:
+            if self.aux_mtp_type == "deepseek":
+                aux_hidden = self.aux_mtp(h_final, tokens_repres)
+                aux_outputs["aux_mtp_logits"] = self.transformer.lm_head(aux_hidden)  # [B, S-1, V] -> x_{i+2}
+            else:  # "top"
+                aux_outputs["aux_top_logits"] = self.aux_top["lm_head"](h_final_normed)  # [B, S, V]
         self.reset_processed_layers_cnt()
-        
+
         final_output = {}
+        final_output.update(aux_outputs)
         final_output["ponder_regularization_loss"] = (
             torch.stack(ponder_regularization_losses).mean()
             if ponder_regularization_losses
