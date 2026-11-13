@@ -1,0 +1,6 @@
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task6/9MTP_align0.yaml 6.98
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task9/5MTP_noLNS.yaml 7.0
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task10/5MTP_sharedLoopNorm.yaml 7.0
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task7/BASELINE_FLOPsMatched_36L_565M.yaml 8.0
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task9/9MTP_noLNS.yaml 10.0
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task10/9MTP_sharedLoopNorm.yaml 10.0

@@ -1,7 +1,7 @@
 #!/bin/bash
 # LOG_DIR="$(dirname "$0")"
 
-conda activate /leonardo_work/EUHPC_D21_101/bshomali/conda-envs/modaltities  
+conda activate /leonardo_work/AIFAC_S07_154/bshomali/conda-envs/modaltities  
 
 # LOG_DIR="/leonardo_scratch/large/userexternal/bshomali/loopformer_baseline_fixGA/logs"
 LOG_DIR="/leonardo_scratch/large/userexternal/bshomali/MTP_woAlignemnt_small/logs/mtp_loop_paper/"
@@ -16,16 +16,16 @@ LOG_DIR="/leonardo_scratch/large/userexternal/bshomali/MTP_woAlignemnt_small/log
 #   done
 
 
-# (for d in /leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/wandb/offline-run-*; do
-# (for d in /leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/offline_downstream_evaluations_final/wandb/offline-run-*; do
-(for d in /leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/offline_downstream_evaluations_final//wandb/offline-run-20260*; do
+# (for d in /leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/wandb/offline-run-*; do
+# (for d in /leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/wandb/offline-run-*; do
+(for d in /leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final//wandb/offline-run-20260*; do
     echo "Syncing $d"
     wandb sync "$d"
 done) #&
 
 # sleep 5;
 
-# (for d in /leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/offline_downstream_evaluations_final/wandb/offline-run-*; do
+# (for d in /leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/wandb/offline-run-*; do
 #     echo "Syncing $d"
 #     wandb sync "$d"
 # done) 

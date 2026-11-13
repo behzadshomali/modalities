@@ -57,6 +57,14 @@ PASSK_REPEATS = 16
 PASS_AT_KS = [1, 2, 4, 8]
 MAJ_AT_KS = [1, 2, 4, 8]
 
+# Top-up to n=128 for pass@16/32/64 (k <= n/2 again). The `::modalities:passk_ext112`
+# tasks draw 112 more samples per document with otherwise identical generation
+# settings; merge_passk_samples.py pools them with the 16 above. These runs MUST
+# be launched with --seed (see _chunk_seed in olmes_evaluator.py): unseeded, they
+# could regenerate the original 16 samples instead of new ones.
+PASSK_EXT_REPEATS = 112
+PASS_AT_KS_EXT = [1, 2, 4, 8, 16, 32, 64]
+
 # Generation length cap for the math tasks. Upstream uses 1024, but with no KV
 # cache the cost of a generation is G*P + G^2/2 token-forwards, so halving G cuts
 # the quadratic term fourfold -- 7x less compute across the minerva suite. These
@@ -93,8 +101,14 @@ def _drop_gold_bpb(cfg: dict) -> None:
     cfg.pop("compute_gold_bpb", None)
 
 
-def _register_sampled(new_name: str, base_name: str, use_maj: bool) -> None:
-    """Register `new_name` as a PASSK_REPEATS-sample pass@k variant of `base_name`."""
+def _register_sampled(
+    new_name: str,
+    base_name: str,
+    use_maj: bool,
+    repeats: int = PASSK_REPEATS,
+    pass_at_ks: list = PASS_AT_KS,
+) -> None:
+    """Register `new_name` as a `repeats`-sample pass@k variant of `base_name`."""
     if base_name not in TASK_CONFIGS:
         raise KeyError(f"cannot derive {new_name!r}: base task {base_name!r} not in TASK_CONFIGS")
     cfg = copy.deepcopy(TASK_CONFIGS[base_name])
@@ -106,10 +120,16 @@ def _register_sampled(new_name: str, base_name: str, use_maj: bool) -> None:
     gen["do_sample"] = True
     gen["temperature"] = PASSK_TEMPERATURE
     gen["top_p"] = PASSK_TOP_P
-    gen["repeats"] = PASSK_REPEATS
+    gen["repeats"] = repeats
 
     metric = cfg.setdefault("metric_kwargs", {})
-    metric["pass_at_ks"] = list(PASS_AT_KS)
+    metric["pass_at_ks"] = list(pass_at_ks)
+    if repeats > 100:
+        # oe_eval's Metric writes at most 100 samples per document to
+        # predictions.jsonl (metric.py, max_num_model_output) although every
+        # metric is computed over all of them. Store them all: pooling with
+        # another run and any later re-analysis need the full sample set.
+        metric["max_num_model_output"] = repeats
     if use_maj:
         metric["maj_at_ks"] = list(MAJ_AT_KS)
     else:
@@ -176,6 +196,18 @@ def register() -> None:
     # on MATH-500 once the recurrence multiplier is taken into account.
     _register_sampled("minerva_math_500::modalities:passk", "minerva_math_500::olmo3:n32", use_maj=True)
     _register_greedy("minerva_math_500::modalities:greedy", "minerva_math_500::olmo3:n32")
+
+    # --- n=128 top-up for the four benchmarks above (see PASSK_EXT_REPEATS) ---
+    for name, base, use_maj in [
+        ("codex_humaneval:3shot", "codex_humaneval:3shot::olmo3:n32", False),
+        ("mbpp:3shot", "mbpp:3shot::olmo3:n32", False),
+        ("gsm8k", "gsm8k::olmo3:n32", True),
+        ("minerva_math_500", "minerva_math_500::olmo3:n32", True),
+    ]:
+        _register_sampled(
+            f"{name}::modalities:passk_ext112", base, use_maj=use_maj,
+            repeats=PASSK_EXT_REPEATS, pass_at_ks=PASS_AT_KS_EXT,
+        )
 
     # --- suites ---
     TASK_SUITE_CONFIGS["modalities::passk_code"] = {

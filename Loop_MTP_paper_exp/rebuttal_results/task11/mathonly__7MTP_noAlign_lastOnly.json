@@ -1,0 +1,152 @@
+{
+  "task": "task11",
+  "slug": "mathonly__7MTP_noAlign_lastOnly",
+  "config": "task11/mathonly/7MTP_noAlign_lastOnly.yaml",
+  "experiment_id": "2026-09-18__03-04-15_4acbc59b2d34abd9",
+  "checkpoint": "/leonardo_scratch/large/userexternal/bshomali/checkpoints/2026-09-18__03-04-15_4acbc59b2d34abd9/eid_2026-09-18__03-04-15_4acbc59b2d34abd9-seen_steps_27960-seen_tokens_6871449600-target_steps_27964-target_tokens_6872432640",
+  "seen_steps": 27960,
+  "target_steps": 27964,
+  "math_only_training_mix": true,
+  "n_recurrences": 8,
+  "fineweb_edu": {
+    "nll_per_token": 3.872728730218989,
+    "ppl": 48.07338656969931,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 3.872728730218989,
+        "ppl": 48.07338656969931
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 10.092441215926195,
+        "ppl": 24159.699545147294
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 9.823076299808355,
+        "ppl": 18454.735806464294
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 9.669346969369899,
+        "ppl": 15825.011431311916
+      },
+      {
+        "name": "recurrence[4]",
+        "nll_per_token": 9.525911533564871,
+        "ppl": 13710.421739913227
+      },
+      {
+        "name": "recurrence[5]",
+        "nll_per_token": 9.140045562106204,
+        "ppl": 9321.189815196578
+      },
+      {
+        "name": "recurrence[6]",
+        "nll_per_token": 8.874359619087905,
+        "ppl": 7146.368603791814
+      },
+      {
+        "name": "recurrence[7]",
+        "nll_per_token": 3.872728730218989,
+        "ppl": 48.07338656969931
+      }
+    ]
+  },
+  "openwebtext": {
+    "nll_per_token": 4.028544061436452,
+    "ppl": 56.17905841762728,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 4.028544061436452,
+        "ppl": 56.17905841762728
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 10.124960863443711,
+        "ppl": 24958.278841715655
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 9.891233553046325,
+        "ppl": 19756.415500427313
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 9.749847841803495,
+        "ppl": 17151.618851341216
+      },
+      {
+        "name": "recurrence[4]",
+        "nll_per_token": 9.600509919574604,
+        "ppl": 14772.312336592908
+      },
+      {
+        "name": "recurrence[5]",
+        "nll_per_token": 9.267714234018838,
+        "ppl": 10590.51675614122
+      },
+      {
+        "name": "recurrence[6]",
+        "nll_per_token": 8.97391276704731,
+        "ppl": 7894.430320177185
+      },
+      {
+        "name": "recurrence[7]",
+        "nll_per_token": 4.028544061436452,
+        "ppl": 56.17905841762728
+      }
+    ]
+  },
+  "nemotron_math": {
+    "nll_per_token": 0.9347741500824721,
+    "ppl": 2.5466382347491288,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 0.9347741500824721,
+        "ppl": 2.5466382347491288
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 8.678575294606599,
+        "ppl": 5875.66952726362
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 8.279114140929153,
+        "ppl": 3940.7019287489215
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 8.10985079973976,
+        "ppl": 3327.0815914211694
+      },
+      {
+        "name": "recurrence[4]",
+        "nll_per_token": 7.817875049757571,
+        "ppl": 2484.6201004406316
+      },
+      {
+        "name": "recurrence[5]",
+        "nll_per_token": 7.20280048053831,
+        "ppl": 1343.1870714599722
+      },
+      {
+        "name": "recurrence[6]",
+        "nll_per_token": 6.42256809197926,
+        "ppl": 615.581957037369
+      },
+      {
+        "name": "recurrence[7]",
+        "nll_per_token": 0.9347741500824721,
+        "ppl": 2.5466382347491288
+      }
+    ]
+  }
+}

@@ -15,7 +15,7 @@
 
 set -uo pipefail
 
-REPO=/leonardo_work/EUHPC_D21_101/bshomali/modalities
+REPO=/leonardo_work/AIFAC_S07_154/bshomali/modalities
 SBATCH="$REPO/src/modalities/sbatch/train_mtp_loop_paper_large_scale.sbatch"
 CKPT=/leonardo_scratch/large/userexternal/bshomali/checkpoints
 LOGDIR=/leonardo_scratch/large/userexternal/bshomali/logs/loop_MTP_paper_large_scale

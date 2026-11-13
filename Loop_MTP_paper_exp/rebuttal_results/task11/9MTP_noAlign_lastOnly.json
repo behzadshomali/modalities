@@ -1,0 +1,125 @@
+{
+  "task": "task11",
+  "slug": "9MTP_noAlign_lastOnly",
+  "config": "task11/9MTP_noAlign_lastOnly.yaml",
+  "experiment_id": "2026-09-18__11-31-08_aabf6e58662ab739",
+  "checkpoint": "/leonardo_scratch/large/userexternal/bshomali/checkpoints/2026-09-18__11-31-08_aabf6e58662ab739/eid_2026-09-18__11-31-08_aabf6e58662ab739-seen_steps_27864-seen_tokens_6847856640-target_steps_27868-target_tokens_6848839680",
+  "seen_steps": 27864,
+  "target_steps": 27868,
+  "math_only_training_mix": false,
+  "n_recurrences": 10,
+  "fineweb_edu": {
+    "nll_per_token": 2.9578031677973904,
+    "ppl": 19.255623882322134,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 2.9578031677973904,
+        "ppl": 19.255623882322134
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 9.292360007767334,
+        "ppl": 10854.771238223924
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 9.233175950258289,
+        "ppl": 10230.983061359142
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 8.47452223866368,
+        "ppl": 4791.133200182242
+      },
+      {
+        "name": "recurrence[4]",
+        "nll_per_token": 8.510413800467536,
+        "ppl": 4966.21768639858
+      },
+      {
+        "name": "recurrence[5]",
+        "nll_per_token": 8.817418912889128,
+        "ppl": 6750.817670423038
+      },
+      {
+        "name": "recurrence[6]",
+        "nll_per_token": 7.725494638477848,
+        "ppl": 2265.3728509549123
+      },
+      {
+        "name": "recurrence[7]",
+        "nll_per_token": 7.885660251247342,
+        "ppl": 2658.879975460466
+      },
+      {
+        "name": "recurrence[8]",
+        "nll_per_token": 8.662738559129556,
+        "ppl": 5783.351044371506
+      },
+      {
+        "name": "recurrence[9]",
+        "nll_per_token": 2.9578031677973904,
+        "ppl": 19.255623882322134
+      }
+    ]
+  },
+  "openwebtext": {
+    "nll_per_token": 3.059901402492007,
+    "ppl": 21.325454421703324,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 3.059901402492007,
+        "ppl": 21.325454421703324
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 9.37306967781735,
+        "ppl": 11767.1811585182
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 9.272909985939297,
+        "ppl": 10645.685651752428
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 8.538504203288973,
+        "ppl": 5107.698566079939
+      },
+      {
+        "name": "recurrence[4]",
+        "nll_per_token": 8.562525397093687,
+        "ppl": 5231.877070145392
+      },
+      {
+        "name": "recurrence[5]",
+        "nll_per_token": 8.892517966479607,
+        "ppl": 7277.320181453995
+      },
+      {
+        "name": "recurrence[6]",
+        "nll_per_token": 7.781019367778147,
+        "ppl": 2394.7146717474866
+      },
+      {
+        "name": "recurrence[7]",
+        "nll_per_token": 7.984339353619004,
+        "ppl": 2934.6379060200197
+      },
+      {
+        "name": "recurrence[8]",
+        "nll_per_token": 8.764096794949474,
+        "ppl": 6400.278569913365
+      },
+      {
+        "name": "recurrence[9]",
+        "nll_per_token": 3.059901402492007,
+        "ppl": 21.325454421703324
+      }
+    ]
+  }
+}

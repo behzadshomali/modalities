@@ -31,7 +31,7 @@ def build_checkpoint_path(chechkpoint_name: str) -> str:
     return primary
 
 # ----- Checkpoints -----
-CHECKPOINT_PREFIX = "/leonardo_work/EUHPC_D21_101/bshomali/checkpoints/"
+CHECKPOINT_PREFIX = "/leonardo_work/AIFAC_S07_154/bshomali/checkpoints/"
 CHECKPOINT_PREFIX_FALLBACK = "/leonardo_scratch/large/userexternal/bshomali/checkpoints/"
 CHECKPOINT_PATHS = [
     "2026-07-23__01-35-09_5ede711f63427265", # baseline randomseed540
@@ -90,7 +90,7 @@ DATASET_SPLIT = 'train'
 TEXT_KEY = 'text'
 
 # ----- Token-buffer cache (so every run uses the same tokens) -----
-TOKEN_CACHE_DIR = Path('/leonardo_work/EUHPC_D21_101/bshomali/modalities/Loop_MTP_paper_exp/.ppl_cache')
+TOKEN_CACHE_DIR = Path('/leonardo_work/AIFAC_S07_154/bshomali/modalities/Loop_MTP_paper_exp/.ppl_cache')
 TOKEN_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 # The cache key encodes everything that affects the token sequence.
 # It does NOT include the checkpoint — the same buffer is reused across checkpoints.
@@ -106,7 +106,7 @@ OWT_TOKEN_CACHE_FILE = TOKEN_CACHE_DIR / (
 )
 
 # ----- Logging -----
-LOG_DIR = Path('/leonardo_work/EUHPC_D21_101/bshomali/modalities/Loop_MTP_paper_exp/ppl_logs')
+LOG_DIR = Path('/leonardo_work/AIFAC_S07_154/bshomali/modalities/Loop_MTP_paper_exp/ppl_logs')
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 def _setup_log(log_file: Path):

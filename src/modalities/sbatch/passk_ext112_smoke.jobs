@@ -1,0 +1,6 @@
+# Smoke test for the n=112 top-up: baseline, seeded, written to *_smoke dirs.
+# Real document ids via the shard selector (no --limit, which renumbers docs):
+#   gsm8k shard 1/440 -> docs 1, 441, 881      (doc 1: 3/16 correct at n=16)
+#   humaneval shard 1/44 -> docs 1, 45, 89, 133 (doc 45: 2/16 passing at n=16)
+0|gsm8k::modalities:passk_ext112|1|440|2
+0|codex_humaneval:3shot::modalities:passk_ext112|1|44|2

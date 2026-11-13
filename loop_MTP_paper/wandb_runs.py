@@ -20,8 +20,8 @@ RENAME_MUTATION = gql(
 )
 
 ENTITY = "behzadshomali"
-SOURCE_PROJECT = "loop_MTP_paper"
-# SOURCE_PROJECT = "Loop_MTP_paper_expert"
+# SOURCE_PROJECT = "loop_MTP_paper"
+SOURCE_PROJECT = "Loop_MTP_paper_expert"
 # SOURCE_PROJECT = "nemotron_MATH_PartialMTP_Gating"
 TARGET_PROJECT = "loop_MTP_paper_evals"
 

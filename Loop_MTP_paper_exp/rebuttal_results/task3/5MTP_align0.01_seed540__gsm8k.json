@@ -1,0 +1,28 @@
+{
+  "model": "5MTP_align0.01_seed540",
+  "recurrences": 5,
+  "checkpoint": "v6xhkbsy",
+  "step": 27864,
+  "benchmark": "gsm8k",
+  "eval_tag": "passk_gsm8k__modalities_passk",
+  "results_root": "/leonardo_work/EUHPC_D21_101/bshomali/benchmarks_v6/passk_gsm8k__modalities_passk/v6xhkbsy/step_27864",
+  "n_samples": 16,
+  "temperature": 0.7,
+  "top_p": 0.95,
+  "expected_documents": 1319,
+  "status": "complete",
+  "documents": 1319,
+  "merged_from_parts": 21,
+  "metrics": {
+    "pass_at_1": 0.02350265352539803,
+    "pass_at_2": 0.04461081627495578,
+    "pass_at_4": 0.08117704887985402,
+    "pass_at_8": 0.13879973114241498,
+    "maj_at_1": 0.024260803639120546,
+    "maj_at_2": 0.024260803639120546,
+    "maj_at_4": 0.021986353297952996,
+    "maj_at_8": 0.022744503411675512,
+    "exact_match": 0.024260803639120546,
+    "exact_match_flex": 0.0
+  }
+}

@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=acc_loopmtp_large_27B
+#SBATCH --job-name=acc_rebuttal_266M
 #SBATCH --output=/leonardo_scratch/large/userexternal/bshomali/MTP_woAlignemnt_small/logs/downstream_evals/%x-%A_%a.out
 #SBATCH --error=/leonardo_scratch/large/userexternal/bshomali/MTP_woAlignemnt_small/logs/downstream_evals/%x-%A_%a.err
 #SBATCH --gpus-per-node=2
@@ -12,7 +12,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --qos=normal
 #SBATCH --mem=0
-#SBATCH --array=0-4
+#SBATCH --array=0-6
 
 export CXX=g++
 export CC=gcc
@@ -30,12 +30,12 @@ export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
  
 set -x
 
-WORKING_DIR=/leonardo_work/EUHPC_D21_101/bshomali/modalities/
+WORKING_DIR=/leonardo_work/AIFAC_S07_154/bshomali/modalities/
 cd $WORKING_DIR
 
 
 source $(conda info --base)/etc/profile.d/conda.sh
-source /leonardo_work/EUHPC_D21_101/bshomali/olmes/.venv/bin/activate
+source /leonardo_work/AIFAC_S07_154/bshomali/olmes/.venv/bin/activate
 source ~/export_env_variables.sh
 
 
@@ -54,11 +54,21 @@ begin_time=$(date +%s)
 # Remember to update --array=0-(N-1) above when adding/removing entries.
 # ---------------------------------------------------------------------------
 FOLDER_MAPPING_ARRAY=(
-    "large_5MTP_27B:ebff9378eb9cbb9d"                 # LoopMTP L=5, hidden-state aligned
-    "large_5MTP_wohidden_27B:76dc3945c4bdea62"        # LoopMTP L=5, no hidden-state alignment
-    "large_7MTP_27B:5e3ffcfe122f117d"                 # LoopMTP L=7, hidden-state aligned
-    "large_7MTP_wohidden_27B:2da3b122f7a7e93e"        # LoopMTP L=7, no hidden-state alignment
-    "large_BASELINE_952M_27B:7ebe2577142e9639"        # non-recurrent baseline
+    # --- rebuttal ablations, 266M, 6.85B tokens, finished 2026-09-17 (jobs 57999036 / 58000976) ---
+    "2026-09-17__11-23-49_232b864136aae190:sgwobvs6"   # task5  5MTP_hardMTP
+    "2026-09-17__11-23-49_b093e91c46c92318:svbn2ceo"   # task5  5MTP_alignNextToken
+    "2026-09-17__11-23-49_aff718f1f03da09c:w9otspg4"   # task5  5MTP_alignPermutedHorizon
+    "2026-09-17__11-23-49_552542bf20957b6f:a3rh2fbe"   # task5  7MTP_alignNextToken
+    "2026-09-17__11-23-49_1488ebed7a9613e3:ruy56yqo"   # task5  7MTP_alignPermutedHorizon
+    "2026-09-17__11-13-45_875391c5ddc4fee1:bmp7wfgz"   # task9  5MTP_noLNS
+    "2026-09-17__11-13-49_b65b7680ac2c565c:azopygky"   # task10 5MTP_sharedLoopNorm
+
+    # --- previous campaign (952M large, 27B), kept for reference ---
+    # "large_5MTP_27B:ebff9378eb9cbb9d"                 # LoopMTP L=5, hidden-state aligned
+    # "large_5MTP_wohidden_27B:76dc3945c4bdea62"        # LoopMTP L=5, no hidden-state alignment
+    # "large_7MTP_27B:5e3ffcfe122f117d"                 # LoopMTP L=7, hidden-state aligned
+    # "large_7MTP_wohidden_27B:2da3b122f7a7e93e"        # LoopMTP L=7, no hidden-state alignment
+    # "large_BASELINE_952M_27B:7ebe2577142e9639"        # non-recurrent baseline
 
     # --- previous campaign (266M), kept for reference ---
     # "2026-07-23__01-35-09_5ede711f63427265:m0x4lpif" #baseline_266M_seed540
@@ -191,8 +201,8 @@ FOLDER_MAPPING_ARRAY=(
     # "2026-05-21__03-19-00_fd871e959ed5e880:i67pg12p"
     # "2026-05-21__03-19-00_112092bb0530c268:a3jj3350"
     # "2026-05-21__13-56-48_9de2d5ab542fcf3a:g5w0qq7j"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/HF_cache/hub/models--armenjeddi--LoopFormer-3block-8iterations/snapshots/2b4fbaaf4e2510353ef7cfe07a07c671b5226739:loopformer_3b_8it"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/HF_cache/hub/models--armenjeddi--Base-Loop-3block-8iterations/snapshots/04e086e466330e8aaf7bc4bc6e016000ed3dc8b8:loopbase_3b_8it"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/HF_cache/hub/models--armenjeddi--LoopFormer-3block-8iterations/snapshots/2b4fbaaf4e2510353ef7cfe07a07c671b5226739:loopformer_3b_8it"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/HF_cache/hub/models--armenjeddi--Base-Loop-3block-8iterations/snapshots/04e086e466330e8aaf7bc4bc6e016000ed3dc8b8:loopbase_3b_8it"
 
 
     # "2026-05-07__07-37-14_abb524b3fc3370e2:3ia81wok" #L=3 main
@@ -248,10 +258,13 @@ FOLDER_MAPPING_ARRAY=(
     # "2026-05-06__02-32-43_d7e0557d0359234b:868bxva9"
 )
 
-MAPPING="${FOLDER_MAPPING_ARRAY[$SLURM_ARRAY_TASK_ID]}"
+# A single mapping can be injected at submit time with
+#   sbatch --array=0-0 --export=ALL,MAPPING_OVERRIDE="folder:run_id" ...
+# which bypasses FOLDER_MAPPING_ARRAY entirely. Unset, behaviour is unchanged.
+MAPPING="${MAPPING_OVERRIDE:-${FOLDER_MAPPING_ARRAY[$SLURM_ARRAY_TASK_ID]}}"
 echo "Array task ${SLURM_ARRAY_TASK_ID}: processing mapping '${MAPPING}'"
 
-CUDA_VISIBLE_DEVICES=0,1 python /leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/evaluation/eval_latest_full_math_offline.py  \
+CUDA_VISIBLE_DEVICES=0,1 python /leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/evaluation/eval_latest_full_math_offline.py  \
     --mapping "${MAPPING}"
 EVAL_EXIT=$?
     # --hf-model ${MAPPING}

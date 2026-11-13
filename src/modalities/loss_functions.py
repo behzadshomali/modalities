@@ -937,7 +937,15 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
         [K]  rK logits               -> x_{t+K}  (discounted CE, shift=K-1)
 
     All auxiliary/MTP heads are weighted by mtp_lambda * discount_factor^shift.
+
+    ``alignment_schedule`` controls which future token the *hidden-state alignment* term
+    pulls each iteration towards. It does not affect the CE terms above:
+        "shifted"    -> iteration r aligns to x_{t+r+1}   (the paper's default)
+        "next_token" -> every supervised iteration aligns to x_{t+1}
+        "permuted"   -> the "shifted" offsets, reshuffled across iterations each batch
     """
+
+    ALIGNMENT_SCHEDULES = ("shifted", "next_token", "permuted")
 
     def __init__(
         self,
@@ -952,6 +960,8 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
         align_first_head: bool = True,
         alignment_type: str = "cosine",  # or "mse",
         hidden_state_alignment_weight: float = 0.1,  # weight for the hidden state alignment loss
+        alignment_schedule: str = "shifted",  # "shifted" | "next_token" | "permuted" — which future token each iteration is aligned to
+        alignment_permutation_seed: int = 42,  # RNG seed for alignment_schedule="permuted"
         detach_lm_head_for_mtp: bool = False,  # DEPRECATED: detaching is now handled in the model's forward pass. Kept for config backward compatibility; this flag is ignored.
         tag: str = "MTPCrossEntropyLossIterHiddenStateAligned",
     ):
@@ -972,9 +982,45 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
         self.align_first_head = align_first_head
         self.alignment_type = alignment_type
         self.hidden_state_alignment_weight = hidden_state_alignment_weight
+        if alignment_schedule not in self.ALIGNMENT_SCHEDULES:
+            raise ValueError(
+                f"alignment_schedule must be one of {sorted(self.ALIGNMENT_SCHEDULES)}, got {alignment_schedule!r}"
+            )
+        self.alignment_schedule = alignment_schedule
+        # CPU generator, seeded identically on every rank. Every rank calls the loss the
+        # same number of times per step, so the drawn permutation stays in sync across the
+        # data-parallel group without needing a broadcast.
+        self.alignment_permutation_seed = alignment_permutation_seed
+        self._alignment_generator = torch.Generator().manual_seed(alignment_permutation_seed)
         # detach_lm_head_for_mtp is accepted for backward compat but ignored;
         # detaching is now done in the model's forward pass.
         self.loss_fun = CrossEntropyLoss(reduction="mean")
+
+    def _resolve_alignment_shifts(self, num_iterations: int, begin_idx: int) -> list[int]:
+        """Label shift applied to each supervised iteration, ordered from ``begin_idx``.
+
+        A shift of s means the iteration is pulled towards the embedding of x_{t+s+1},
+        since ``labels`` is already shifted by one.
+
+        - "shifted":    [begin_idx, begin_idx+1, ..., num_iterations-1] — the identity
+          mapping used by the paper's main runs.
+        - "next_token": all zeros, so every supervised iteration targets x_{t+1}. Isolates
+          whether the gain comes from intermediate supervision per se rather than from the
+          multi-token horizon.
+        - "permuted":   the "shifted" offsets reshuffled, redrawn on every call. Each
+          horizon is still supervised exactly once per batch; only the iteration->horizon
+          assignment is scrambled. Isolates whether the monotone horizon ordering matters.
+        """
+        canonical = list(range(begin_idx, num_iterations))
+        if self.alignment_schedule == "shifted":
+            return canonical
+        if self.alignment_schedule == "next_token":
+            return [0] * len(canonical)
+        # "permuted"
+        if len(canonical) < 2:
+            return canonical
+        perm = torch.randperm(len(canonical), generator=self._alignment_generator).tolist()
+        return [canonical[i] for i in perm]
 
     def _compute_alignment_loss(
         self,
@@ -990,6 +1036,9 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
           - r=0: targets = labels[:, 0:]   (predict x_{t+1})
           - r=1: targets = labels[:, 1:]   (predict x_{t+2})
           - r=2: targets = labels[:, 2:]   (predict x_{t+3})
+
+        ``alignment_schedule`` remaps which shift each iteration gets; see the class
+        docstring and :meth:`_resolve_alignment_shifts`.
         """
         total_alignment_loss = 0.0
         count = 0
@@ -998,13 +1047,15 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
             begin_idx = 0  # Start from index 0, which aligns with t+1
         else:
             begin_idx = 1  # Start from index 1, which aligns with t+2 (first head is treated as main head without shift)
+
+        shifts = self._resolve_alignment_shifts(len(recurrence_hidden_states), begin_idx)
         for r, hidden in enumerate(recurrence_hidden_states[begin_idx:], start=begin_idx):
             # hidden: [B, S, D]
-            # For iteration r, target token at position i is labels[:, i+r]
-            if r >= labels.size(1):
-                break
-            
-            shift = r
+            shift = shifts[r - begin_idx]
+            # For iteration r, target token at position i is labels[:, i+shift]
+            if shift >= labels.size(1):
+                continue
+
             target_ids = labels[:, shift:]              # [B, S - shift]
             valid_len = target_ids.size(1)
             hidden_trimmed = hidden[:, :valid_len]  # [B, S - shift, D]
@@ -1021,7 +1072,7 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
                 # own scale — we only care that the hidden state POINTS
                 # toward the right token's embedding, not that it has
                 # the same magnitude.
-                sim = F.cosine_similarity(hidden_trimmed, target_embd, dim=-1)  # [B, S-r]
+                sim = F.cosine_similarity(hidden_trimmed, target_embd, dim=-1)  # [B, S-shift]
                 loss_r = (1.0 - sim).mean() # range [0, 2], lower is better
             else:
                 # Normalized MSE
@@ -1108,7 +1159,14 @@ class MTPCrossEntropyLossIterHiddenStateAligned(Loss):
         total_loss = main_loss + mtp_term + ponder_term + alignment_term
 
 
-        mtp_only_loss = (mtp_term / current_mtp_lambda * cnt - ntp_mtp_loss) / (cnt - 1) if cnt > 1 else 0.0
+        # Average CE over the heads that predict beyond t+1. `ntp_mtp_loss` is only populated
+        # when align_first_head=True puts the t+1 head inside the sum, so the divisor has to
+        # track whether a head was actually subtracted -- with align_first_head=False the t+1
+        # head never enters the loop and all `cnt` heads are genuine MTP heads. Reading
+        # mtp_loss_sum directly also avoids the 0/0 that mtp_term/current_mtp_lambda yields
+        # whenever mtp_lambda is 0.
+        num_mtp_heads = cnt - 1 if self.align_first_head else cnt
+        mtp_only_loss = (mtp_loss_sum - ntp_mtp_loss) / num_mtp_heads if num_mtp_heads > 0 else 0.0
         raw_ponder = ponder_term / current_ponder_weight if current_ponder_weight != 0.0 else ponder_regularization_loss
         raw_alignment = alignment_term / self.hidden_state_alignment_weight if self.hidden_state_alignment_weight != 0.0 else alignment_loss
         return total_loss, main_loss, mtp_only_loss, raw_ponder, raw_alignment

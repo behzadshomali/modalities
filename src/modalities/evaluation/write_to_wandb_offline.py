@@ -8,7 +8,7 @@ access is required.  After you return to a node with connectivity, sync with:
 
 or sync all pending runs at once:
 
-    wandb sync /leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/offline_downstream_evaluations/wandb/
+    wandb sync /leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations/wandb/
 
 The run_id embedded in wandb.init() ensures that each synced run merges into
 the correct existing W&B run.
@@ -23,7 +23,7 @@ import json
 import traceback
 from pathlib import Path
 
-HF_CACHE="/leonardo_work/EUHPC_D21_101/bshomali/HF_cache"
+HF_CACHE="/leonardo_work/AIFAC_S07_154/bshomali/HF_cache"
 os.environ["HF_HOME"] = HF_CACHE
 os.environ["HF_DATASETS_CACHE"] = HF_CACHE
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -43,14 +43,14 @@ ENTITY = "behzadshomali"
 TRAINING_PROJECT = "loop_MTP_paper"
 EVAL_PROJECT = "loop_MTP_paper_evals"
 PROJECT = EVAL_PROJECT  # backwards-compat alias
-CHECKPOINTS_ROOT = "/leonardo_work/EUHPC_D21_101/bshomali/checkpoints"
+CHECKPOINTS_ROOT = "/leonardo_work/AIFAC_S07_154/bshomali/checkpoints"
 CHECKPOINTS_ROOT_FALLBACK = "/leonardo_scratch/large/userexternal/bshomali/checkpoints"
-BENCHMARK_ROOT = "/leonardo_work/EUHPC_D21_101/bshomali/benchmarks_v4"
+BENCHMARK_ROOT = "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v4"
 MAX_LENGTH = 2048
 
 # Directory where offline W&B run data will be stored.
 # Point `wandb sync` here after regaining internet access.
-WANDB_OFFLINE_DIR = "/leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/offline_downstream_evaluations_final/"
+WANDB_OFFLINE_DIR = "/leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/"
 
 # 1. TASKS
 TASKS_TO_RUN = [

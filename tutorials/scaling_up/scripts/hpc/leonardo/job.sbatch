@@ -31,7 +31,7 @@ set -x  # Every command and its arguments are printed to stderr before being exe
 
 # Setup environment
 # TODO:  Change to your environment path
-python_env="/leonardo_scratch/fast/EUHPC_D21_101/max_lue/python_envs/working/leonardo_modalities/bin/activate"
+python_env="/leonardo_scratch/fast/AIFAC_S07_154/max_lue/python_envs/working/leonardo_modalities/bin/activate"
 module load cuda/12.3
 source "$python_env"
 

@@ -1,0 +1,22 @@
+{
+  "model": "5MTP_align0.01_seed540",
+  "recurrences": 5,
+  "checkpoint": "v6xhkbsy",
+  "step": 27864,
+  "benchmark": "codex_humaneval:3shot",
+  "eval_tag": "passk_codex_humaneval_3shot__modalities_passk",
+  "results_root": "/leonardo_work/EUHPC_D21_101/bshomali/benchmarks_v6/passk_codex_humaneval_3shot__modalities_passk/v6xhkbsy/step_27864",
+  "n_samples": 16,
+  "temperature": 0.7,
+  "top_p": 0.95,
+  "expected_documents": 164,
+  "status": "complete",
+  "documents": 164,
+  "merged_from_parts": 8,
+  "metrics": {
+    "pass_at_1": 0.0022865853658536584,
+    "pass_at_2": 0.004268292682926829,
+    "pass_at_4": 0.007487938890377914,
+    "pass_at_8": 0.011960600375234522
+  }
+}

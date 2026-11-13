@@ -190,7 +190,10 @@ if [ "$SLURM_ARRAY_TASK_ID" -ge "${#JOBS[@]}" ]; then
     exit 2
 fi
 
-IFS='|' read -r CKPT_IDX SLOT SHARD_IDX NUM_SHARDS <<< "${JOBS[$SLURM_ARRAY_TASK_ID]}"
+# Optional 5th field: documents per chunk (default: the evaluator's 64). The n=112
+# top-up needs far smaller chunks -- 64 documents x 112 samples is longer than the
+# walltime on the deeper checkpoints, and only completed chunks survive a kill.
+IFS='|' read -r CKPT_IDX SLOT SHARD_IDX NUM_SHARDS CHUNK <<< "${JOBS[$SLURM_ARRAY_TASK_ID]}"
 MAPPING="${CHECKPOINTS[$CKPT_IDX]}"
 
 if [ -z "$MAPPING" ] || [ -z "$SLOT" ]; then
@@ -219,6 +222,25 @@ else
     # cached all_results.json.
     EVAL_TAG="passk_$(echo "$SLOT" | tr ':' '_' | tr -d ' ')"
 fi
+# EVAL_TAG_SUFFIX keeps smoke tests out of the real result directories.
+EVAL_TAG="${EVAL_TAG}${EVAL_TAG_SUFFIX:-}"
+
+# The ext112 top-up is pooled with the original n=16 samples, so it must draw from
+# a different RNG stream; unseeded it could replay them (see _chunk_seed in
+# olmes_evaluator.py). Refuse rather than silently produce duplicate samples.
+SEED_ARGS=()
+if [ -n "${PASSK_SEED:-}" ]; then
+    SEED_ARGS=(--seed "$PASSK_SEED")
+elif [[ "$SLOT" == *passk_ext* ]]; then
+    echo "ERROR: $SLOT pools with earlier samples and needs PASSK_SEED set."
+    exit 2
+fi
+CHUNK_ARGS=()
+if [ -n "${CHUNK:-}" ]; then
+    CHUNK_ARGS=(--chunk-size "$CHUNK")
+fi
+# EXTRA_EVAL_ARGS: e.g. "--limit 4" for a smoke test.
+read -r -a EXTRA_ARGS <<< "${EXTRA_EVAL_ARGS:-}"
 
 echo "Array task ${SLURM_ARRAY_TASK_ID}: checkpoint='${MAPPING}' slot='${SLOT}' shard=${SHARD_IDX}/${NUM_SHARDS} tag='${EVAL_TAG}'"
 
@@ -242,6 +264,11 @@ if [ "$CKPT_IDX" -eq 4 ]; then
 else
     BATCH_SIZE=64
 fi
+# Per-submission override, e.g. for MBPP shards that OOM'd at 64 (T=5/T=7).
+if [ -n "${BATCH_SIZE_OVERRIDE:-}" ]; then
+    BATCH_SIZE="${BATCH_SIZE_OVERRIDE}"
+    export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
+fi
 echo "batch-size: ${BATCH_SIZE} (ckpt_idx=${CKPT_IDX})"
 
 # max-length 2048 matches the models' trained sequence_length. The previous
@@ -254,7 +281,10 @@ CUDA_VISIBLE_DEVICES=0 python \
     --eval-tag "${EVAL_TAG}" \
     --max-length 2048 \
     --batch-size "${BATCH_SIZE}" \
-    "${SHARD_ARGS[@]}"
+    "${SHARD_ARGS[@]}" \
+    "${SEED_ARGS[@]}" \
+    "${CHUNK_ARGS[@]}" \
+    "${EXTRA_ARGS[@]}"
 EVAL_EXIT=$?
 
 echo "END TIME: $(date)"

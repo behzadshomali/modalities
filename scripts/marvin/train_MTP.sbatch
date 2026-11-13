@@ -34,7 +34,7 @@ cd $WORKING_DIR
 
 module load Miniforge3
 source $(conda info --base)/etc/profile.d/conda.sh
-# conda activate /leonardo_work/EUHPC_D21_101/bshomali/conda-envs/modaltities  
+# conda activate /leonardo_work/AIFAC_S07_154/bshomali/conda-envs/modaltities  
 # conda init
 conda activate modalities
 source ~/export_env_variables.sh

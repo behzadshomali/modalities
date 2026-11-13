@@ -2974,6 +2974,6 @@ tokenizer:
   component_key: tokenizer
   variant_key: pretrained_hf_tokenizer
   config:
-    pretrained_model_name_or_path: /leonardo_work/EUHPC_D21_101/mfrey/tokenizer/local_gpt2_tokenizer/
+    pretrained_model_name_or_path: /leonardo_work/AIFAC_S07_154/bshomali/tokenizer/local_gpt2_tokenizer/
     padding: false
     truncation: false

@@ -32,35 +32,35 @@ export PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True
  
 set -x
 
-WORKING_DIR=/leonardo_work/EUHPC_D21_101/bshomali/modalities/
+WORKING_DIR=/leonardo_work/AIFAC_S07_154/bshomali/modalities/
 cd $WORKING_DIR
 
 
 source $(conda info --base)/etc/profile.d/conda.sh
-conda activate /leonardo_work/EUHPC_D21_101/bshomali/conda-envs/modaltities  
+conda activate /leonardo_work/AIFAC_S07_154/bshomali/conda-envs/modaltities  
 source ~/export_env_variables.sh
 
 
 CONFIG_FILES=(
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/BASELINE_266M_seed540.yaml"
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/BASELINE_266M_seed3812.yaml"
+    "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/BASELINE_266M_seed540.yaml"
+    "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/BASELINE_266M_seed3812.yaml"
 
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/3MTP_align0.01_seed540.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/3MTP_align0.01_seed3812.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/5MTP_align0.01_seed540.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/5MTP_align0.01_seed3812.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/3MTP_align0.01_seed540.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/3MTP_align0.01_seed3812.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/5MTP_align0.01_seed540.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/5MTP_align0.01_seed3812.yaml"
     
     # ## missing
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/7MTP_align0.05_seed540.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/7MTP_align0.05_seed3812.yaml"
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/9MTP_align0.15_seed540.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/9MTP_align0.15_seed3812.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/7MTP_align0.05_seed540.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/7MTP_align0.05_seed3812.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/9MTP_align0.15_seed540.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/9MTP_align0.15_seed3812.yaml"
 
     ## missing2
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/7MTP_align0.05_seed540.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/7MTP_align0.05_seed3812.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/9MTP_align0.15_seed540.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/9MTP_align0.15_seed3812.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/7MTP_align0.05_seed540.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/7MTP_align0.05_seed3812.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/9MTP_align0.15_seed540.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/multiple_seeds/9MTP_align0.15_seed3812.yaml"
 )
 
 export CONFIG_FILE=${CONFIG_FILES[$SLURM_ARRAY_TASK_ID]}

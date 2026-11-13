@@ -1,8 +1,8 @@
 #!/bin/bash
 # RUN THIS ON THE LOGIN NODE
 
-OLMES_VENV="/leonardo_work/EUHPC_D21_101/bshomali/olmes/.venv/"
-HF_CACHE="/leonardo_work/EUHPC_D21_101/bshomali/HF_cache"
+OLMES_VENV="/leonardo_work/AIFAC_S07_154/bshomali/olmes/.venv/"
+HF_CACHE="/leonardo_work/AIFAC_S07_154/bshomali/HF_cache"
 
 mkdir -p "$HF_CACHE"
 
@@ -71,4 +71,4 @@ export HF_HOME=${HF_CACHE}
 #         print(f'!! failed {task_name}: {e}')
 # PYEOF
 
-python /leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/evaluation/download_eval_datasets.py
+python /leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/evaluation/download_eval_datasets.py

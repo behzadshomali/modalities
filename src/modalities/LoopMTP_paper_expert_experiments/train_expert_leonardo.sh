@@ -1,5 +1,5 @@
 #!/bin/bash
-#SBATCH --job-name=seed_experiments_expert
+#SBATCH --job-name=task6_9MTP_align0
 #SBATCH --output=/leonardo_scratch/large/userexternal/bshomali/MTP_woAlignemnt_small/logs/mtp_loop_paper/%x-%A_%a.out
 #SBATCH --error=/leonardo_scratch/large/userexternal/bshomali/MTP_woAlignemnt_small/logs/mtp_loop_paper/%x-%A_%a.err
 #SBATCH --gpus-per-node=4
@@ -12,7 +12,7 @@
 #SBATCH --ntasks-per-node=1
 #SBATCH --qos=normal
 #SBATCH --mem=0       
-#SBATCH --array=0-3
+#SBATCH --array=0-0
 #SBATCH --exclude=lrdn2145,lrdn2435
 
 export CXX=g++
@@ -32,58 +32,62 @@ export PYTHONDONTWRITEBYTECODE=1
  
 set -x
 
-WORKING_DIR=/leonardo_work/EUHPC_D21_101/bshomali/modalities/
+WORKING_DIR=/leonardo_work/AIFAC_S07_154/bshomali/modalities/
 cd $WORKING_DIR
 
 
 source $(conda info --base)/etc/profile.d/conda.sh
-conda activate /leonardo_work/EUHPC_D21_101/bshomali/conda-envs/modaltities  
+conda activate /leonardo_work/AIFAC_S07_154/bshomali/conda-envs/modaltities  
 source ~/export_env_variables.sh
 
 
 CONFIG_FILES=(
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/5MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_seed3812.yaml"
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/5MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_seed540.yaml"
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/3MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_seed540.yaml"
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/3MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_seed3812.yaml"
+    ## rebuttal task6: k=9 expert config with the hidden-state alignment loss switched off
+    "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task6/9MTP_align0.yaml"
 
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/11MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_NONTUNED.yaml"
+    ## seed runs (previous submission)
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/5MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_seed3812.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/5MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_seed540.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/3MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_seed540.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/3MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_seed3812.yaml"
+
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/11MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign_NONTUNED.yaml"
 
     ## wo alignemnt high loops
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/expert_woAlign/11MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/expert_woAlign/13MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/expert_woAlign/15MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/expert_woAlign/11MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/expert_woAlign/13MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/expert_woAlign/15MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
 
 
     # ## alignment weight tuned
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/3MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/5MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/7MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/9MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/11MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/13MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/13MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign2.yaml"
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/15MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/15MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign2.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/3MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/5MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/7MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/9MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/11MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/13MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/13MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign2.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/15MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/15MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign2.yaml"
 
 
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/alignment_loss_ablate/5MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/main_runs/11MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/alignment_loss_ablate/11MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/alignment_loss_ablate/7MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/alignment_loss_ablate/9MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/main_runs/5MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/main_runs/7MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/main_runs/9MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/alignment_loss_ablate/5MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/main_runs/11MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/alignment_loss_ablate/11MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/alignment_loss_ablate/7MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/alignment_loss_ablate/9MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/main_runs/5MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/main_runs/7MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/LoopMTP_paper_expert_experiments/main_runs/9MTP.yaml"
 
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/3MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/5MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/7MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/9MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/3MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/5MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/7MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/9MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
 
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/11MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/13MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/15MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/11MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/13MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/15MTP_12_WS_woShifted_HiddenStateAligned_wo_MTP_universalGate_woSigmoid_scalerBias_HigherAlign.yaml"
 )
 
 export CONFIG_FILE=${CONFIG_FILES[$SLURM_ARRAY_TASK_ID]}

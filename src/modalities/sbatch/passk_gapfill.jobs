@@ -1,0 +1,82 @@
+# Gap-fill job list for the task3 pass@k evaluation.
+#
+#   sbatch --array=0-19 --export=ALL,JOBS_LIST=$PWD/src/modalities/sbatch/passk_gapfill.jobs \
+#          src/modalities/sbatch/evaluate_passk.sbatch
+#
+# Format is the sbatch's own: "<checkpoint_idx>|<task>|<shard_index>|<num_shards>",
+# indices into the CHECKPOINTS array in evaluate_passk.sbatch:
+#   0 baseline  1 T=3  2 T=5  3 T=7  4 T=9
+#
+# mbpp:3shot is NOT here. It is still broken -- see the note at the bottom.
+#
+# Shard counts for T=9 are deliberately higher than the commented plan in
+# evaluate_passk.sbatch. That plan's estimates are optimistic by roughly 40%:
+# T=5 minerva_math_500 was estimated at 16.7h per shard and still hit the 23:59
+# walltime partway through its fourth chunk, which is what left the 384/500
+# partial. Re-sharding costs ~8 min of checkpoint reload per extra job and buys
+# back the whole shard on a kill, so it is the cheap side of the trade.
+
+# --- T=5 (v6xhkbsy): finish the two runs the walltime cut short -------------
+# Both resume. Chunk-level `_complete_task000.json` markers are present for the
+# work already done, and task_idx 0 is deterministic here because the sbatch
+# passes a single explicit --tasks, so the marker cannot be reapplied to a
+# different task. These two only recompute chunk_0003_of_0004.
+2|minerva_math_500::modalities:passk|0|2
+2|minerva_math_500::modalities:passk|1|2
+# Shards 5 and 7 of the 8-way re-shard never produced metrics; 0,1,2,3,4,6 have
+# markers and are skipped. 124/164 documents are already done.
+2|codex_humaneval:3shot::modalities:passk|5|8
+2|codex_humaneval:3shot::modalities:passk|7|8
+
+# --- T=9 (3uc8vgsu): the deferred arm, nothing computed yet ------------------
+# 8.7x the baseline cost per generation: all 12 layers repeat 9 times.
+4|gsm8k::modalities:passk|0|7
+4|gsm8k::modalities:passk|1|7
+4|gsm8k::modalities:passk|2|7
+4|gsm8k::modalities:passk|3|7
+4|gsm8k::modalities:passk|4|7
+4|gsm8k::modalities:passk|5|7
+4|gsm8k::modalities:passk|6|7
+4|minerva_math_500::modalities:passk|0|5
+4|minerva_math_500::modalities:passk|1|5
+4|minerva_math_500::modalities:passk|2|5
+4|minerva_math_500::modalities:passk|3|5
+4|minerva_math_500::modalities:passk|4|5
+4|codex_humaneval:3shot::modalities:passk|0|4
+4|codex_humaneval:3shot::modalities:passk|1|4
+4|codex_humaneval:3shot::modalities:passk|2|4
+4|codex_humaneval:3shot::modalities:passk|3|4
+
+# --- Before merging T=5 humaneval -------------------------------------------
+# Two empty shard_*_of_002 directories from the abandoned first attempt still sit
+# beside the _of_008 ones. merge_shards.py refuses a root that mixes layouts, so
+# they have to go (verified: zero files under either):
+#   rm -rf /leonardo_work/EUHPC_D21_101/bshomali/benchmarks_v6/\
+# passk_codex_humaneval_3shot__modalities_passk/v6xhkbsy/step_27864/shard_00{0,1}_of_002
+#
+# --- After merging ----------------------------------------------------------
+# merge_shards.py --require-complete only checks that shard/chunk DIRECTORIES
+# exist, not that each holds a task-*-metrics.json, so a walltime kill passes the
+# check and yields a silently partial merge. Check num_instances against the
+# document count every time: gsm8k 1319, minerva_math_500 500, codex_humaneval 164.
+#
+# --- Why mbpp is excluded ---------------------------------------------------
+# Not the metric bug the header comment in evaluate_passk.sbatch describes. The
+# base config mbpp:3shot::olmo3:n32 carries "compute_gold_bpb": true, which makes
+# every request `generate_until_and_loglikelihood` instead of `generate_until`
+# (verified: mbpp 32/32 combined, codex_humaneval 32/32 plain). Our OLMES wrapper
+# implements that request type as
+#
+#     def generate_until_and_loglikelihood_verbose(self, instances, requests):
+#         return self.loglikelihood_verbose(requests)
+#
+# in olmes_evaluator.py -- a stub that scores gold continuations and never
+# generates. The rows come back with no "model_resps", and the code metric's
+# compute_for_requests raises KeyError: 'model_resps'. That is why the failing
+# jobs died in 4.5 minutes rather than after generating.
+#
+# The fix is one line in passk_tasks.py: drop "compute_gold_bpb" in
+# _register_sampled/_register_greedy, so the derived task emits plain
+# generate_until like codex_humaneval. The paper already reports code BPB from
+# modalities:base_easy:code_bpb, so the pass@k run has no use for gold BPB.
+# Not applied here: adding mbpp back is ~4 more jobs per checkpoint.

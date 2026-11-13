@@ -1,0 +1,28 @@
+{
+  "model": "3MTP_align0.01_seed540",
+  "recurrences": 3,
+  "checkpoint": "ofswku5a",
+  "step": 27864,
+  "benchmark": "minerva_math_500",
+  "eval_tag": "passk_minerva_math_500__modalities_passk",
+  "results_root": "/leonardo_work/EUHPC_D21_101/bshomali/benchmarks_v6/passk_minerva_math_500__modalities_passk/ofswku5a/step_27864",
+  "n_samples": 16,
+  "temperature": 0.7,
+  "top_p": 0.95,
+  "expected_documents": 500,
+  "status": "complete",
+  "documents": 500,
+  "merged_from_parts": 8,
+  "metrics": {
+    "pass_at_1": 0.027375,
+    "pass_at_2": 0.050633333333333336,
+    "pass_at_4": 0.08984945054945055,
+    "pass_at_8": 0.14897420357420355,
+    "maj_at_1": 0.026,
+    "maj_at_2": 0.026,
+    "maj_at_4": 0.028,
+    "maj_at_8": 0.044,
+    "exact_match": 0.008,
+    "exact_match_flex": 0.026
+  }
+}

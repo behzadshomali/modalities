@@ -1,0 +1,2 @@
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/scaling/full/1B/7MTP_align0.05.yaml /leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/scaling/warmstart/full/1B/7MTP_align0.05.yaml scaling_full_1B_7MTP_align0.05
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/scaling/full/1B/3MTP_align0.05.yaml /leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/scaling/warmstart/full/1B/3MTP_align0.05.yaml scaling_full_1B_3MTP_align0.05

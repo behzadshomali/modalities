@@ -1,0 +1,21 @@
+{
+  "task": "task7",
+  "slug": "BASELINE_FLOPsMatched_36L_565M",
+  "config": "task7/BASELINE_FLOPsMatched_36L_565M.yaml",
+  "experiment_id": "2026-09-17__15-31-14_650da9fdb3e530a8",
+  "checkpoint": "/leonardo_scratch/large/userexternal/bshomali/checkpoints/2026-09-17__15-31-14_650da9fdb3e530a8/eid_2026-09-17__15-31-14_650da9fdb3e530a8-seen_steps_27864-seen_tokens_6847856640-target_steps_27868-target_tokens_6848839680",
+  "seen_steps": 27864,
+  "target_steps": 27868,
+  "math_only_training_mix": false,
+  "n_recurrences": 0,
+  "fineweb_edu": {
+    "nll_per_token": 2.9033339270761642,
+    "ppl": 18.23483776056276,
+    "scored_tokens": 4996727
+  },
+  "openwebtext": {
+    "nll_per_token": 3.0125287611292815,
+    "ppl": 20.33876683353387,
+    "scored_tokens": 4996727
+  }
+}

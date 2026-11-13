@@ -30,11 +30,11 @@ export OMP_NUM_THREADS="$SLURM_CPUS_PER_TASK"
 
 set -x
 
-WORKING_DIR=/leonardo_work/EUHPC_D21_101/bshomali/modalities/
+WORKING_DIR=/leonardo_work/AIFAC_S07_154/bshomali/modalities/
 cd $WORKING_DIR
 
 source $(conda info --base)/etc/profile.d/conda.sh
-source /leonardo_work/EUHPC_D21_101/bshomali/olmes/.venv/bin/activate
+source /leonardo_work/AIFAC_S07_154/bshomali/olmes/.venv/bin/activate
 source ~/export_env_variables.sh
 
 echo "START TIME: $(date)"
@@ -141,7 +141,7 @@ CKPT="${CKPT_ARRAY[$SLURM_ARRAY_TASK_ID]}"
 echo "Array task ${SLURM_ARRAY_TASK_ID}: evaluating '${CKPT}'"
 
 CUDA_VISIBLE_DEVICES=0,1 python \
-    /leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/evaluation/eval_loopformer_math_offline.py \
+    /leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/evaluation/eval_loopformer_math_offline.py \
     --ckpt "${CKPT}"
 
 echo "END TIME: $(date)"

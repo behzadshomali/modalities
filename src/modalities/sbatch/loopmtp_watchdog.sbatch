@@ -19,8 +19,8 @@
 #
 # The pass itself is in loopmtp_watchdog.sh and is safe to run by hand at any time.
 
-WATCHDOG=/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/sbatch/loopmtp_watchdog.sh
-SELF=/leonardo_work/EUHPC_D21_101/bshomali/modalities/src/modalities/sbatch/loopmtp_watchdog.sbatch
+WATCHDOG=/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/sbatch/loopmtp_watchdog.sh
+SELF=/leonardo_work/AIFAC_S07_154/bshomali/modalities/src/modalities/sbatch/loopmtp_watchdog.sbatch
 INTERVAL=900          # 15 min between passes
 PASSES=15             # 15 x 15 min = 3h45m, leaving 10 min of slack before walltime
 

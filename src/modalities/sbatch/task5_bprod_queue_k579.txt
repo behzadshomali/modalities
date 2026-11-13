@@ -1,0 +1,9 @@
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task5/5MTP_alignNextToken.yaml 5.0
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task5/5MTP_alignPermutedHorizon.yaml 5.0
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task5/5MTP_hardMTP.yaml 6.0
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task5/7MTP_alignNextToken.yaml 6.7
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task5/7MTP_alignPermutedHorizon.yaml 6.7
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task5/7MTP_hardMTP.yaml 8.0
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task5/9MTP_alignNextToken.yaml 8.5
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task5/9MTP_alignPermutedHorizon.yaml 8.5
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/rebuttal/task5/9MTP_hardMTP.yaml 10.0

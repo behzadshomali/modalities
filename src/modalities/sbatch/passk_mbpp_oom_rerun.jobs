@@ -1,0 +1,4 @@
+# MBPP shards of job 61409264 that died with CUDA OOM at batch-size 64
+# (tasks 11 and 16). Rerun with BATCH_SIZE_OVERRIDE=32.
+2|mbpp:3shot::modalities:passk|2|5
+3|mbpp:3shot::modalities:passk|2|8

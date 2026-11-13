@@ -15,7 +15,7 @@ out5 -> 5, ...). At eval time we run uniform steps `[1/L] * L`, matching the
 
 After regaining internet access, sync with:
 
-    wandb sync /leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/offline_downstream_evaluations_final/wandb/
+    wandb sync /leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/wandb/
 """
 
 import argparse
@@ -32,21 +32,25 @@ import torch
 import wandb
 
 # --- Offline HF / datasets cache (must be set before transformers import) ---
-HF_CACHE = "/leonardo_work/EUHPC_D21_101/bshomali/HF_cache"
+HF_CACHE = "/leonardo_work/AIFAC_S07_154/bshomali/HF_cache"
 os.environ["HF_HOME"] = HF_CACHE
 os.environ["HF_DATASETS_CACHE"] = HF_CACHE
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["HF_DATASETS_OFFLINE"] = "1"
 
-sys.path.insert(0, "/leonardo_work/EUHPC_D21_101/bshomali/modalities/olmes")
+sys.path.insert(0, "/leonardo_work/AIFAC_S07_154/bshomali/modalities/olmes")
 
 # olmes (oe_eval) and the modalities OLMES helpers
-sys.path.insert(0, "/leonardo_work/EUHPC_D21_101/bshomali/modalities/olmes")
+sys.path.insert(0, "/leonardo_work/AIFAC_S07_154/bshomali/modalities/olmes")
 from olmes_evaluator import ModalitiesOLMESWrapper, _run_olmes_eval
 
+# Registers the pass@k task variants (e.g. gsm8k::modalities:passk) into OLMES as
+# an import side effect; same tasks as the LoopMTP pass@k runs.
+from modalities.evaluation import passk_tasks  # noqa: F401
+
 # LoopFormer repo (provides `models.loopformer`)
-LOOPFORMER_REPO = "/leonardo_work/EUHPC_D21_101/bshomali/loopformer"
+LOOPFORMER_REPO = "/leonardo_work/AIFAC_S07_154/bshomali/loopformer"
 sys.path.insert(0, LOOPFORMER_REPO)
 
 # ----------------------------------------------------------------------------
@@ -55,8 +59,8 @@ sys.path.insert(0, LOOPFORMER_REPO)
 ENTITY = "behzadshomali"
 TRAINING_PROJECT = "loop_MTP_paper"
 EVAL_PROJECT = "loop_MTP_paper_evals"
-BENCHMARK_ROOT = "/leonardo_work/EUHPC_D21_101/bshomali/benchmarks_v4"
-WANDB_OFFLINE_DIR = "/leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/offline_downstream_evaluations_final/"
+BENCHMARK_ROOT = "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v4"
+WANDB_OFFLINE_DIR = "/leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/"
 
 MAX_LENGTH = 2048
 TASKS_TO_RUN = [
@@ -193,7 +197,30 @@ Examples:
     parser.add_argument("--limit", type=int, default=None,
                         help="Per-task instance cap (default: full dataset).")
     parser.add_argument("--tasks", type=str, nargs="+", default=TASKS_TO_RUN)
+    # Options mirroring eval_latest_full_math_offline.py, for the pass@k runs.
+    parser.add_argument("--eval-tag", default=None,
+                        help="Results go to BENCHMARK_ROOT/<tag>/loopformer/<run> instead of the "
+                             "historical BENCHMARK_ROOT/loopformer/<run>. Use one tag per benchmark.")
+    parser.add_argument("--benchmark-root", default=BENCHMARK_ROOT)
+    parser.add_argument("--num-shards", type=int, default=1)
+    parser.add_argument("--shard-index", type=int, default=0)
+    parser.add_argument("--chunk-size", type=int, default=0,
+                        help="Write results every N documents (0: only at the end).")
+    parser.add_argument("--seed", type=int, default=None,
+                        help="Base sampling seed (see _chunk_seed in olmes_evaluator).")
     return parser.parse_args()
+
+
+def _result_dir(args, run_name: str) -> Path:
+    root = Path(args.benchmark_root)
+    if args.eval_tag:
+        root = root / args.eval_tag
+    path = root / "loopformer" / run_name
+    if args.num_shards > 1:
+        # Disjoint document subsets need separate directories; merge_shards.py
+        # recombines them.
+        path = path / f"shard_{args.shard_index:03d}_of_{args.num_shards:03d}"
+    return path
 
 
 def _derive_loops_from_path(path: Path):
@@ -259,9 +286,10 @@ def evaluate_loopformer_target(ckpt_path, n_loops, run_name, args):
                 "training_project": TRAINING_PROJECT,
                 "model_source": "loopformer",
                 "n_loops": n_loops,
-                "eval_type": "acc_full",
+                "eval_type": args.eval_tag or "acc_full",
+                "shard": f"{args.shard_index}/{args.num_shards}",
             },
-            tags=["downstream_eval", "offline_sync", "acc_full", "loopformer"],
+            tags=["downstream_eval", "offline_sync", args.eval_tag or "acc_full", "loopformer"],
         )
         print(f"\n=== Processing LoopFormer ckpt {ckpt_path} (L={n_loops}, run={run_name}) ===")
         print(f"    -> OFFLINE run data stored in: {WANDB_OFFLINE_DIR}/wandb/")
@@ -280,7 +308,7 @@ def evaluate_loopformer_target(ckpt_path, n_loops, run_name, args):
         return
 
     # --- CACHE CHECK ---
-    expected_json = Path(BENCHMARK_ROOT) / "loopformer" / run_name / "all_results.json"
+    expected_json = _result_dir(args, run_name) / "all_results.json"
     eval_output = None
     if expected_json.exists():
         print(f"    >> [CACHE HIT] Found results at {expected_json}")
@@ -320,9 +348,13 @@ def evaluate_loopformer_target(ckpt_path, n_loops, run_name, args):
                 olmes_model=olmes_model,
                 model_config=model_config,
                 tasks=args.tasks,
-                output_dir=f"{BENCHMARK_ROOT}/loopformer/{run_name}",
+                output_dir=str(_result_dir(args, run_name)),
                 batch_size=args.batch_size,
                 limit=args.limit,
+                num_shards=args.num_shards,
+                shard_index=args.shard_index,
+                chunk_size=args.chunk_size,
+                sampling_seed=args.seed,
             )
         except Exception as e:
             print(f"       ERROR during eval: {e}")
@@ -371,7 +403,9 @@ if __name__ == "__main__":
         print("No checkpoints to evaluate. Pass one or more --ckpt PATH[:LOOPS[:RUN_NAME]].")
         sys.exit(0)
 
-    os.makedirs(BENCHMARK_ROOT, exist_ok=True)
+    if not (0 <= args.shard_index < args.num_shards):
+        sys.exit(f"--shard-index {args.shard_index} outside [0, {args.num_shards})")
+    os.makedirs(args.benchmark_root, exist_ok=True)
     os.makedirs(WANDB_OFFLINE_DIR, exist_ok=True)
 
     print(f"Offline W&B data will be stored in: {WANDB_OFFLINE_DIR}/wandb/")

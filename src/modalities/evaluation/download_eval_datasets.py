@@ -1,5 +1,5 @@
 # import os
-# os.environ["HF_HOME"] = "/leonardo_work/EUHPC_D21_101/bshomali/.cache/huggingface"
+# os.environ["HF_HOME"] = "/leonardo_work/AIFAC_S07_154/bshomali/.cache/huggingface"
 # os.environ["HF_DATASETS_CACHE"] = os.environ["HF_HOME"] + "/datasets"
 
 # import copy

@@ -140,6 +140,8 @@ class MTPCrossEntropyLossIterHiddenStateAlignedConfig(CLMCrossEntropyLossConfig)
     align_first_head: bool = True
     hidden_state_alignment_weight: float = 0.1
     alignment_type: str = "cosine"
+    alignment_schedule: Literal["shifted", "next_token", "permuted"] = "shifted"
+    alignment_permutation_seed: int = 42
     detach_lm_head_for_mtp: bool = False
 
 

@@ -1,0 +1,65 @@
+{
+  "task": "task5",
+  "slug": "3MTP_alignPermutedHorizon",
+  "config": "task5/3MTP_alignPermutedHorizon.yaml",
+  "experiment_id": "2026-09-18__03-12-49_3a1f4c4dfb8645af",
+  "checkpoint": "/leonardo_scratch/large/userexternal/bshomali/checkpoints/2026-09-18__03-12-49_3a1f4c4dfb8645af/eid_2026-09-18__03-12-49_3a1f4c4dfb8645af-seen_steps_27864-seen_tokens_6847856640-target_steps_27868-target_tokens_6848839680",
+  "seen_steps": 27864,
+  "target_steps": 27868,
+  "math_only_training_mix": false,
+  "n_recurrences": 4,
+  "fineweb_edu": {
+    "nll_per_token": 2.9652955068528484,
+    "ppl": 19.400435356086028,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 2.9652955068528484,
+        "ppl": 19.400435356086028
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 5.03048872706136,
+        "ppl": 153.00777346481178
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 4.688671851468972,
+        "ppl": 108.70870258140268
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 3.7827127135469754,
+        "ppl": 43.93506346851033
+      }
+    ]
+  },
+  "openwebtext": {
+    "nll_per_token": 3.071980324106293,
+    "ppl": 21.584604892324936,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 3.071980324106293,
+        "ppl": 21.584604892324936
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 5.0634711794840905,
+        "ppl": 158.13849180091668
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 4.700717537747084,
+        "ppl": 110.02609200903757
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 3.9692550338422232,
+        "ppl": 52.94507385619841
+      }
+    ]
+  }
+}

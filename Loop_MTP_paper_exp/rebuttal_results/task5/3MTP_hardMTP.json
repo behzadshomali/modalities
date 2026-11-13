@@ -1,0 +1,65 @@
+{
+  "task": "task5",
+  "slug": "3MTP_hardMTP",
+  "config": "task5/3MTP_hardMTP.yaml",
+  "experiment_id": "2026-09-17__23-03-43_d878cac874156af1",
+  "checkpoint": "/leonardo_scratch/large/userexternal/bshomali/checkpoints/2026-09-17__23-03-43_d878cac874156af1/eid_2026-09-17__23-03-43_d878cac874156af1-seen_steps_27864-seen_tokens_6847856640-target_steps_27868-target_tokens_6848839680",
+  "seen_steps": 27864,
+  "target_steps": 27868,
+  "math_only_training_mix": false,
+  "n_recurrences": 4,
+  "fineweb_edu": {
+    "nll_per_token": 2.964987844910466,
+    "ppl": 19.3944674985497,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 2.964987844910466,
+        "ppl": 19.3944674985497
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 5.979130089337731,
+        "ppl": 395.0965199430707
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 5.273588491807987,
+        "ppl": 195.11487580639727
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 4.976332377877684,
+        "ppl": 144.941813818997
+      }
+    ]
+  },
+  "openwebtext": {
+    "nll_per_token": 3.0710929612744717,
+    "ppl": 21.565460011687936,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 3.0710929612744717,
+        "ppl": 21.565460011687936
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 6.031934822503561,
+        "ppl": 416.5201428005184
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 5.473174093277084,
+        "ppl": 238.21511101926058
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 5.206751432847317,
+        "ppl": 182.50022991816547
+      }
+    ]
+  }
+}

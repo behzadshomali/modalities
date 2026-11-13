@@ -1,0 +1,85 @@
+{
+  "task": "task5",
+  "slug": "5MTP_hardMTP",
+  "config": "task5/5MTP_hardMTP.yaml",
+  "experiment_id": "2026-09-17__11-23-49_232b864136aae190",
+  "checkpoint": "/leonardo_scratch/large/userexternal/bshomali/checkpoints/2026-09-17__11-23-49_232b864136aae190/eid_2026-09-17__11-23-49_232b864136aae190-seen_steps_27864-seen_tokens_6847856640-target_steps_27868-target_tokens_6848839680",
+  "seen_steps": 27864,
+  "target_steps": 27868,
+  "math_only_training_mix": false,
+  "n_recurrences": 6,
+  "fineweb_edu": {
+    "nll_per_token": 2.9496370288834823,
+    "ppl": 19.09902007730841,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 2.9496370288834823,
+        "ppl": 19.09902007730841
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 8.701576124387273,
+        "ppl": 6012.3810136415805
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 5.319648256201635,
+        "ppl": 204.31200387207394
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 5.450173411249379,
+        "ppl": 232.79853229190667
+      },
+      {
+        "name": "recurrence[4]",
+        "nll_per_token": 5.948206166068808,
+        "ppl": 383.0655663597288
+      },
+      {
+        "name": "recurrence[5]",
+        "nll_per_token": 5.299853572429763,
+        "ppl": 200.3074772900873
+      }
+    ]
+  },
+  "openwebtext": {
+    "nll_per_token": 3.0535741537963483,
+    "ppl": 21.190948941574383,
+    "scored_tokens": 4996727,
+    "per_recurrence": [
+      {
+        "name": "combined[0]",
+        "nll_per_token": 3.0535741537963483,
+        "ppl": 21.190948941574383
+      },
+      {
+        "name": "recurrence[1]",
+        "nll_per_token": 8.606567883555325,
+        "ppl": 5467.451508981602
+      },
+      {
+        "name": "recurrence[2]",
+        "nll_per_token": 5.476502707344102,
+        "ppl": 239.0093583268228
+      },
+      {
+        "name": "recurrence[3]",
+        "nll_per_token": 5.577825070463,
+        "ppl": 264.4957202036742
+      },
+      {
+        "name": "recurrence[4]",
+        "nll_per_token": 5.986375270900769,
+        "ppl": 397.9694608870149
+      },
+      {
+        "name": "recurrence[5]",
+        "nll_per_token": 5.480104951310503,
+        "ppl": 239.87188092148932
+      }
+    ]
+  }
+}

@@ -31,30 +31,30 @@ export OMP_NUM_THREADS="8"
 
 set -x
 
-WORKING_DIR=/leonardo_work/EUHPC_D21_101/bshomali/modalities/
+WORKING_DIR=/leonardo_work/AIFAC_S07_154/bshomali/modalities/
 cd $WORKING_DIR
 
 
 source $(conda info --base)/etc/profile.d/conda.sh
-conda activate /leonardo_work/EUHPC_D21_101/bshomali/conda-envs/modaltities
+conda activate /leonardo_work/AIFAC_S07_154/bshomali/conda-envs/modaltities
 source ~/export_env_variables.sh
 
 
 CONFIG_FILES=(
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.001_align0.01.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.001_align0.05.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.001_align0.15.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.08_align0.01.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.08_align0.05.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.08_align0.15.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.001_align0.01.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.001_align0.05.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.001_align0.15.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.08_align0.01.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.08_align0.05.yaml"
-  # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.08_align0.15.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.001_align0.01.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.001_align0.05.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.001_align0.15.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.08_align0.01.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.08_align0.05.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.08_align0.15.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.001_align0.01.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.001_align0.05.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.001_align0.15.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.08_align0.01.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.08_align0.05.yaml"
+  # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0038_pct0.08_align0.15.yaml"
 
-  "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.08_align0.15.yaml" # 5
+  "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/each_loop_sweep/9MTP_lr0.0019_pct0.08_align0.15.yaml" # 5
 )
 
 export CONFIG_FILE=${CONFIG_FILES[$SLURM_ARRAY_TASK_ID]}

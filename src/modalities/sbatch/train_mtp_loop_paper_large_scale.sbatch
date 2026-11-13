@@ -41,14 +41,14 @@ export OMP_NUM_THREADS="8"
 
 set -x
 
-WORKING_DIR=/leonardo_work/EUHPC_D21_101/bshomali/modalities/
+WORKING_DIR=/leonardo_work/AIFAC_S07_154/bshomali/modalities/
 cd $WORKING_DIR
 
 source $(conda info --base)/etc/profile.d/conda.sh
-conda activate /leonardo_work/EUHPC_D21_101/bshomali/conda-envs/modaltities
+conda activate /leonardo_work/AIFAC_S07_154/bshomali/conda-envs/modaltities
 source ~/export_env_variables.sh
 
-CONFIG_ROOT=/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale
+CONFIG_ROOT=/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale
 
 # Cold-start configs and their warmstart counterparts, index-aligned with SLURM_ARRAY_TASK_ID.
 CONFIG_FILES=(

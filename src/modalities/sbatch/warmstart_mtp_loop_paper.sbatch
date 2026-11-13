@@ -7,7 +7,7 @@
 #SBATCH --partition=boost_usr_prod
 #SBATCH --time=23:59:00
 #SBATCH --exclusive
-#SBATCH --account=euhpc_e05_119
+#SBATCH --account=aifac_s07_154
 #SBATCH --cpus-per-task=32
 #SBATCH --ntasks-per-node=1
 #SBATCH --qos=normal
@@ -32,12 +32,12 @@ export OMP_NUM_THREADS="8"
  
 set -x
 
-WORKING_DIR=/leonardo_work/EUHPC_D21_101/bshomali/modalities/
+WORKING_DIR=/leonardo_work/AIFAC_S07_154/bshomali/modalities/
 cd $WORKING_DIR
 
 
 source $(conda info --base)/etc/profile.d/conda.sh
-conda activate /leonardo_work/EUHPC_D21_101/bshomali/conda-envs/modaltities  
+conda activate /leonardo_work/AIFAC_S07_154/bshomali/conda-envs/modaltities  
 source ~/export_env_variables.sh
 
 # torch.compile (used by the Muon optimizer) writes inductor/triton caches under
@@ -51,12 +51,12 @@ mkdir -p "$TORCHINDUCTOR_CACHE_DIR" "$TRITON_CACHE_DIR" "$TMPDIR"
 
 
 CONFIG_FILES=(
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/3MTP.yaml"
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/5MTP.yaml"
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/7MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/9MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/11MTP.yaml"
-    # "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/BASELINE_952M.yaml"
+    "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/3MTP.yaml"
+    "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/5MTP.yaml"
+    "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/7MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/9MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/11MTP.yaml"
+    # "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/BASELINE_952M.yaml"
 )
 
 LAST_CHECKPOINT_INFO_FILE_PATHS=(
@@ -98,4 +98,4 @@ elapsed_hours=$(awk "BEGIN {printf \"%.2f\", $elapsed_seconds/3600}")
 echo "Elapsed time: $elapsed_hours hours"
  
 
-# torchrun --rdzv-endpoint localhost:29520 --nnodes 1 --nproc_per_node 1 $(which modalities) warmstart --last_checkpoint_info_file_path "/leonardo_scratch/large/userexternal/bshomali/checkpoints/2026-05-19__13-28-32_bba654d8d6f92ed7/last_checkpoint_info.json" --config_file_path "/leonardo_work/EUHPC_D21_101/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/3MTP.yaml"
+# torchrun --rdzv-endpoint localhost:29520 --nnodes 1 --nproc_per_node 1 $(which modalities) warmstart --last_checkpoint_info_file_path "/leonardo_scratch/large/userexternal/bshomali/checkpoints/2026-05-19__13-28-32_bba654d8d6f92ed7/last_checkpoint_info.json" --config_file_path "/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/large_scale/warmstart/3MTP.yaml"

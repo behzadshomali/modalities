@@ -1,0 +1,22 @@
+# Resubmission of the 19 passk_ext112 tasks that did not complete in 61598181/61598183
+# (5 OOM at batch 64, 1 ECC hardware error, 13 walltime). Completed chunks are skipped.
+# Same PASSK_SEED=20261021 as the original submission.
+0|codex_humaneval:3shot::modalities:passk_ext112|2|5|3
+1|minerva_math_500::modalities:passk_ext112|4|10|5
+1|codex_humaneval:3shot::modalities:passk_ext112|0|8|2
+1|codex_humaneval:3shot::modalities:passk_ext112|1|8|2
+1|codex_humaneval:3shot::modalities:passk_ext112|5|8|2
+1|codex_humaneval:3shot::modalities:passk_ext112|6|8|2
+1|codex_humaneval:3shot::modalities:passk_ext112|7|8|2
+1|mbpp:3shot::modalities:passk_ext112|3|9|6
+1|mbpp:3shot::modalities:passk_ext112|5|9|6
+2|codex_humaneval:3shot::modalities:passk_ext112|0|10|1
+2|codex_humaneval:3shot::modalities:passk_ext112|1|10|1
+2|codex_humaneval:3shot::modalities:passk_ext112|2|10|1
+2|codex_humaneval:3shot::modalities:passk_ext112|3|10|1
+2|codex_humaneval:3shot::modalities:passk_ext112|4|10|1
+2|codex_humaneval:3shot::modalities:passk_ext112|5|10|1
+2|codex_humaneval:3shot::modalities:passk_ext112|6|10|1
+2|codex_humaneval:3shot::modalities:passk_ext112|7|10|1
+2|codex_humaneval:3shot::modalities:passk_ext112|8|10|1
+2|codex_humaneval:3shot::modalities:passk_ext112|9|10|1

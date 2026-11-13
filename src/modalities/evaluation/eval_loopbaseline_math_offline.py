@@ -14,7 +14,7 @@ Each checkpoint corresponds to a fixed loop count L (out3 -> 3, out5 -> 5, ...).
 
 After regaining internet access, sync with:
 
-    wandb sync /leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/offline_downstream_evaluations_final/wandb/
+    wandb sync /leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/wandb/
 """
 
 import argparse
@@ -31,7 +31,7 @@ import torch
 import wandb
 
 # --- Offline HF / datasets cache (must be set before transformers import) ---
-HF_CACHE = "/leonardo_work/EUHPC_D21_101/bshomali/HF_cache"
+HF_CACHE = "/leonardo_work/AIFAC_S07_154/bshomali/HF_cache"
 os.environ["HF_HOME"] = HF_CACHE
 os.environ["HF_DATASETS_CACHE"] = HF_CACHE
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -39,11 +39,11 @@ os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["HF_DATASETS_OFFLINE"] = "1"
 
 # olmes (oe_eval) and the modalities OLMES helpers
-sys.path.insert(0, "/leonardo_work/EUHPC_D21_101/bshomali/modalities/olmes")
+sys.path.insert(0, "/leonardo_work/AIFAC_S07_154/bshomali/modalities/olmes")
 from olmes_evaluator import ModalitiesOLMESWrapper, _run_olmes_eval
 
 # LoopFormer repo (provides `models.base_loop`)
-LOOPFORMER_REPO = "/leonardo_work/EUHPC_D21_101/bshomali/loopformer"
+LOOPFORMER_REPO = "/leonardo_work/AIFAC_S07_154/bshomali/loopformer"
 sys.path.insert(0, LOOPFORMER_REPO)
 
 # ----------------------------------------------------------------------------
@@ -52,8 +52,8 @@ sys.path.insert(0, LOOPFORMER_REPO)
 ENTITY = "behzadshomali"
 TRAINING_PROJECT = "loop_MTP_paper"
 EVAL_PROJECT = "loop_MTP_paper_evals"
-BENCHMARK_ROOT = "/leonardo_work/EUHPC_D21_101/bshomali/benchmarks_v4"
-WANDB_OFFLINE_DIR = "/leonardo_work/EUHPC_D21_101/bshomali/wandb_storage/offline_downstream_evaluations_final/"
+BENCHMARK_ROOT = "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v4"
+WANDB_OFFLINE_DIR = "/leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/"
 
 MAX_LENGTH = 1024
 TASKS_TO_RUN = ["modalities::math_ac", "modalities:base_easy:qa_rc"]

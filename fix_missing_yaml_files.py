@@ -15,7 +15,7 @@ import shutil
 from pathlib import Path
 
 SCRATCH_ROOT = Path("/leonardo_scratch/large/userexternal/bshomali/checkpoints")
-WORK_ROOT = Path("/leonardo_work/EUHPC_D21_101/bshomali/checkpoints")
+WORK_ROOT = Path("/leonardo_work/AIFAC_S07_154/bshomali/checkpoints")
 
 
 def main(dry_run: bool) -> None:

@@ -1,6 +1,6 @@
 """
 Perplexity evaluation for the nanoGPT-style loopformer checkpoints
-trained with /leonardo_work/EUHPC_D21_101/bshomali/loopformer/train_basebaseline.py
+trained with /leonardo_work/AIFAC_S07_154/bshomali/loopformer/train_basebaseline.py
   -> models.loopformer, looped (model_type='loopformer', trajectory eval = [1/N]*N)
 
 These models are GPT-2-BPE (vocab 50304), so we reuse the SAME cached token
@@ -24,7 +24,7 @@ import torch.nn.functional as F
 from tqdm import tqdm
 
 # ----- Make the loopformer repo importable (models.*, utils.*) -----
-LOOPFORMER_ROOT = Path('/leonardo_work/EUHPC_D21_101/bshomali/loopformer')
+LOOPFORMER_ROOT = Path('/leonardo_work/AIFAC_S07_154/bshomali/loopformer')
 if str(LOOPFORMER_ROOT) not in sys.path:
     sys.path.insert(0, str(LOOPFORMER_ROOT))
 
@@ -68,14 +68,14 @@ BATCH_SIZE = 8
 AUTOCAST_DTYPE = torch.bfloat16 if (DEVICE == 'cuda' and torch.cuda.is_bf16_supported()) else torch.float32
 
 # ----- Cached GPT-2 token buffers (shared with modalities perplexity.py) -----
-PPL_CACHE_DIR = Path('/leonardo_work/EUHPC_D21_101/bshomali/modalities/Loop_MTP_paper_exp/.ppl_cache')
+PPL_CACHE_DIR = Path('/leonardo_work/AIFAC_S07_154/bshomali/modalities/Loop_MTP_paper_exp/.ppl_cache')
 DATASETS = [
     ('fineweb-edu', PPL_CACHE_DIR / 'fwedu_sample-10BT_n5000000_seed42.npy'),
     ('openwebtext', PPL_CACHE_DIR / 'openwebtext_n5000000_seed42.npy'),
 ]
 
 # ----- Logging -----
-LOG_DIR = Path('/leonardo_work/EUHPC_D21_101/bshomali/modalities/Loop_MTP_paper_exp/ppl_logs_loopformer')
+LOG_DIR = Path('/leonardo_work/AIFAC_S07_154/bshomali/modalities/Loop_MTP_paper_exp/ppl_logs_loopformer')
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 

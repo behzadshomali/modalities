@@ -60,7 +60,7 @@ import matplotlib.pyplot as plt
 # --------------------------------------------------------------------------- #
 # Make the modalities package importable.
 # --------------------------------------------------------------------------- #
-WORKSPACE_ROOT = Path("/leonardo_work/EUHPC_D21_101/bshomali/")
+WORKSPACE_ROOT = Path("/leonardo_work/AIFAC_S07_154/bshomali/")
 MODALITIES_SRC = WORKSPACE_ROOT / "modalities" / "src"
 if str(MODALITIES_SRC) not in sys.path:
     sys.path.insert(0, str(MODALITIES_SRC))
@@ -86,7 +86,7 @@ SEQ_LEN = None               # None -> use the model's sequence_length
 
 # ----- Tokens -----
 TOKEN_CACHE_FILE = Path(
-    "/leonardo_work/EUHPC_D21_101/bshomali/modalities/Loop_MTP_paper_exp/.ppl_cache/fwedu_sample-10BT_n5000000_seed42.npy"
+    "/leonardo_work/AIFAC_S07_154/bshomali/modalities/Loop_MTP_paper_exp/.ppl_cache/fwedu_sample-10BT_n5000000_seed42.npy"
 )
 
 # ----- Plot knobs (plot-time only; never affect the cache) -----

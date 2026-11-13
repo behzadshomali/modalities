@@ -1,0 +1,9 @@
+task,run,experiment_id,loops_T,logit_heads,math_only_mix,fineweb_edu_ppl,fineweb_edu_nll,openwebtext_ppl,openwebtext_nll,nemotron_math_ppl,nemotron_math_nll
+task10,3MTP_sharedLoopNorm,2026-09-18__03-15-36_d67432218a2c611a,3,4,False,19.354,2.9629,21.497,3.0679,,
+task11,3MTP_noAlign_lastOnly,2026-09-18__11-31-08_3d57c2da664417a5,3,4,False,19.272,2.9586,21.38,3.0624,,
+task12,3MTP_expert_seed540,2026-09-18__12-30-12_57cb1c92eb513e65,3,4,True,49.465,3.9013,58.12,4.0625,2.581,0.9484
+task5,3MTP_alignNextToken,2026-09-18__02-09-50_5de0683644600c56,3,4,False,19.458,2.9683,21.603,3.0728,,
+task5,3MTP_alignPermutedHorizon,2026-09-18__03-12-49_3a1f4c4dfb8645af,3,4,False,19.4,2.9653,21.585,3.072,,
+task5,3MTP_hardMTP,2026-09-17__23-03-43_d878cac874156af1,3,4,False,19.394,2.965,21.565,3.0711,,
+task7,BASELINE_FLOPsMatched_36L_565M,2026-09-17__15-31-14_650da9fdb3e530a8,0,0,False,18.235,2.9033,20.339,3.0125,,
+task9,3MTP_noLNS,2026-09-18__05-04-40_394f7e16b466bb7b,3,4,False,19.318,2.961,21.465,3.0664,,
