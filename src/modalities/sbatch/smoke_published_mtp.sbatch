@@ -34,7 +34,7 @@ source ~/export_env_variables.sh
 SMOKE_ROOT=/leonardo_scratch/large/userexternal/bshomali/pubmtp/smoke
 NAME=$(basename "$CONFIG" .yaml)
 export CHECKPOINT_SAVING_PATH=$SMOKE_ROOT/ckpt/${NAME}_${SLURM_JOB_ID}
-export WANDB_MODE_M=disabled
+export WANDB_MODE_M=DISABLED
 mkdir -p "$CHECKPOINT_SAVING_PATH" "$SMOKE_ROOT/logs"
 echo "START $(date) $NAME on $(hostname)"
 
