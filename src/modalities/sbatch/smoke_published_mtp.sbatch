@@ -65,14 +65,15 @@ model, _, cfg = load_modalities_model(checkpoint_path=ckpt, converted_output_dir
 model = model.cuda().eval()
 aux = [n for n, _ in model.named_parameters() if n.startswith(("aux_mtp", "aux_top"))]
 print(f"reloaded: {sum(p.numel() for p in model.parameters()):,} params, {len(aux)} aux tensors")
-assert aux, "aux parameters missing after reload"
+aux_type = (cfg.get("model_raw", {}).get("config", {}) or {}).get("aux_mtp_type")
+assert bool(aux) == bool(aux_type), f"aux_mtp_type={aux_type!r} but {len(aux)} aux tensors after reload"
 x = torch.randint(0, 50000, (1, 256), device="cuda")
 with torch.no_grad(), torch.autocast("cuda", dtype=torch.bfloat16):
     out = model({"input_ids": x})["logits"]
 assert torch.isfinite(out["logits"]).all()
 keys = [k for k in ("aux_mtp_logits", "aux_top_logits") if k in out]
 print("forward ok, aux outputs:", {k: tuple(out[k].shape) for k in keys})
-assert keys
+assert bool(keys) == bool(aux_type)
 EOF
 echo "SMOKE OK $RUN $(date)"
 done
