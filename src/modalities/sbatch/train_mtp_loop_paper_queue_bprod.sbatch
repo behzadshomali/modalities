@@ -119,6 +119,15 @@ lane() {
     local t1=$(date +%s)
     flock "$LOCK" bash -c "echo 'RESULT $name lane=$lane_id exit=$rc hours='\$(awk \"BEGIN{printf \\\"%.2f\\\", $((t1-t0))/3600}\") >> '$RESULTS'"
     echo "[lane $lane_id] DONE $name exit=$rc after $(( (t1-t0)/60 )) min"
+    # A run that dies within FAST_FAIL_MIN minutes is almost always a bad node (ECC error,
+    # NCCL init) rather than the config. Put the config back at the head of the queue and
+    # retire this lane, so one bad node cannot drain the queue by failing every config in turn.
+    if [ "$rc" -ne 0 ] && [ $(( (t1-t0)/60 )) -lt "${FAST_FAIL_MIN:-15}" ]; then
+      flock "$LOCK" bash -c "{ echo '$entry'; cat '$QUEUE'; } > '$QUEUE.tmp' && mv '$QUEUE.tmp' '$QUEUE'"
+      echo "[lane $lane_id] fast failure (<${FAST_FAIL_MIN:-15} min): re-queued $name and retiring lane (nodes: $nodes)"
+      flock "$LOCK" bash -c "echo 'LANE_RETIRED lane=$lane_id after fast failure of $name nodes=$nodes' >> '$RESULTS'"
+      return 0
+    fi
   done
 }
 
