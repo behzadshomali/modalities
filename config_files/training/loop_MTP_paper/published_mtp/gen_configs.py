@@ -39,19 +39,24 @@ def _fmt(lam: float) -> str:
     return f"{lam:g}"
 
 
-def dense_config(method: str, lam: float, lr_scale: float = 1.0) -> str:
+def dense_config(method: str | None, lam: float = 0.0, lr_scale: float = 1.0) -> str:
+    """Dense paper recipe (seed 42). method=None gives the plain dense model (no aux head)."""
     t = DENSE_BASE.read_text()
     t = _sub(t, "            seed: 540", "            seed: 42")
-    t = _sub(t, "    penalty_alpha: 0\n",
-             f"    penalty_alpha: 0\n    aux_mtp_weight: {_fmt(lam)}  # published-MTP baseline ({method})\n"
-             f"    aux_top_window: {TOP_WINDOW}\n")
-    t = _sub(t, "    use_LNS: true\n", f"    use_LNS: true\n    aux_mtp_type: {method}\n")
-    tag = f"PUBMTP_{method}_lam{_fmt(lam)}"
+    if method is not None:
+        t = _sub(t, "    penalty_alpha: 0\n",
+                 f"    penalty_alpha: 0\n    aux_mtp_weight: {_fmt(lam)}  # published-MTP baseline ({method})\n"
+                 f"    aux_top_window: {TOP_WINDOW}\n")
+        t = _sub(t, "    use_LNS: true\n", f"    use_LNS: true\n    aux_mtp_type: {method}\n")
+        tag, tags = f"PUBMTP_{method}_lam{_fmt(lam)}", f"[BASELINE, published_mtp, {method}"
+    else:
+        tag, tags = "DENSE", "[BASELINE, seed"
     if lr_scale != 1.0:
         t = _sub(t, "    max_lr: 0.0019", f"    max_lr: {0.0019 * lr_scale:.6g}  # LR-fairness check ({lr_scale:g}x)")
         tag += f"_lr{lr_scale:g}x"
+        tags += ", lr_check"
     t = _sub(t, "    experiment_id: SEED540_266M_BASELINE_k=", f"    experiment_id: {tag}_266M_BASELINE_k=")
-    t = _sub(t, "    tags: [BASELINE, seed]", f"    tags: [BASELINE, published_mtp, {method}]")
+    t = _sub(t, "    tags: [BASELINE, seed]", f"    tags: {tags}]")
     return t
 
 
@@ -117,6 +122,36 @@ def write_smoke() -> list[str]:
     return [f"smoke/{n}.yaml" for n in sorted(runs)]
 
 
+# Stage A2. λ is picked from A1 by mean train CE over the last 1000 steps (LM loss only; the aux
+# term is logged separately). λ=0.1 was lowest in all four A1 cells (dense/gate x deepseek/top), so
+# the last-only row and the dense+DeepSeek LR check use 0.1. BPB of A1 must confirm this; if it
+# picks another λ, rerun last-only at that λ. No TOP window sweep: with softmax(-j) targets any
+# W >= 64 is numerically identical (see loss_functions.TOP_EFFECTIVE_WINDOW).
+A2_LAMBDA = {"deepseek": 0.1, "top": 0.1}
+A2_LR_SCALES = (0.5, 2.0)
+# Hour estimates for the queue runner, from A1 on 30 nodes (gate T=5 4.2-5.2 h, dense 2.2-2.8 h).
+A2_HOURS = {"loop": 5.2, "dense": 2.9}
+
+
+def write_stage_a2() -> None:
+    out = HERE / "stage_a2"
+    out.mkdir(exist_ok=True)
+    runs = []  # (name, text, hours); the queue is written longest-first
+    for method, lam in A2_LAMBDA.items():
+        runs.append((f"5MTP_lastonly_{method}_lam{_fmt(lam)}", loop_config(method, lam, "lastonly"), A2_HOURS["loop"]))
+    for s in A2_LR_SCALES:
+        runs.append((f"dense_lr{s:g}x", dense_config(None, lr_scale=s), A2_HOURS["dense"]))
+        lam = A2_LAMBDA["deepseek"]
+        runs.append((f"dense_deepseek_lam{_fmt(lam)}_lr{s:g}x", dense_config("deepseek", lam, s), A2_HOURS["dense"]))
+    queue = []
+    for name, text, hours in runs:
+        path = out / f"{name}.yaml"
+        path.write_text(text)
+        queue.append(f"{path} {hours}")
+        print(f"stage_a2/{name}.yaml")
+    (out / "queue.txt").write_text("\n".join(queue) + "\n")
+
+
 def main() -> None:
     for name in write_smoke():
         print(name)
@@ -133,6 +168,7 @@ def main() -> None:
                 written.append(name)
     for name in sorted(written):
         print(f"stage_a1/{name}")
+    write_stage_a2()
     ctrl = HERE / "controls"
     ctrl.mkdir(exist_ok=True)
     (ctrl / "dense_initcontrol_trunkDefaultInit.yaml").write_text(dense_init_control_config())

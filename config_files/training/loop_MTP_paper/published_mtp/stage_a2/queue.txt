@@ -1,0 +1,6 @@
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_a2/5MTP_lastonly_deepseek_lam0.1.yaml 5.2
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_a2/5MTP_lastonly_top_lam0.1.yaml 5.2
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_a2/dense_lr0.5x.yaml 2.9
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_a2/dense_deepseek_lam0.1_lr0.5x.yaml 2.9
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_a2/dense_lr2x.yaml 2.9
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_a2/dense_deepseek_lam0.1_lr2x.yaml 2.9
