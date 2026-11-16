@@ -526,6 +526,7 @@ class ResumableDistributedSamplerConfig(BaseModel):
     seed: Optional[int] = 0
     drop_last: Literal[True] = True
     skip_num_global_samples: Annotated[int, Field(strict=True, ge=0)] = 0
+    num_passes: Annotated[int, Field(strict=True, ge=1)] = 1
 
 
 class MemMapDatasetConfig(BaseModel):

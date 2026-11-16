@@ -189,13 +189,14 @@ class TrainingComponentsInstantiationModel(BaseModel):
 
     @model_validator(mode="after")
     def _check_token_amount_in_dataset(self) -> "TrainingComponentsInstantiationModel.Settings":
-        if (
-            len(self.train_dataset) * self.settings.step_profile.sequence_length
-            < self.settings.training_target.num_target_tokens
-        ):
+        # A sampler with num_passes > 1 iterates the dataset several times, so the budget may exceed one epoch.
+        sampler = getattr(getattr(self.train_dataloader, "batch_sampler", None), "sampler", None)
+        num_passes = getattr(sampler, "num_passes", 1)
+        available = len(self.train_dataset) * self.settings.step_profile.sequence_length * num_passes
+        if available < self.settings.training_target.num_target_tokens:
             raise ValueError(
                 "Not enough tokens in the dataset. "
-                f"Actual: {len(self.train_dataset) * self.settings.step_profile.sequence_length}, "
+                f"Actual: {available} (num_passes={num_passes}), "
                 f"Expected: >={self.settings.training_target.num_target_tokens}"
             )
         return self

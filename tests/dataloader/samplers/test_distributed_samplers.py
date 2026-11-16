@@ -148,3 +148,52 @@ def test_ordering_with_different_world_sizes_and_shuffling(
         assert samples_flat_3 == samples_flat_6
         assert set(samples_flat_3) == set(dataset)
         assert samples_flat_6 != dataset
+
+
+@pytest.mark.parametrize("shuffle", [True, False])
+def test_num_passes_one_is_unchanged_and_pass0_matches(shuffle: bool):
+    dataset = list(range(103))
+    world, seed = 4, 42
+    for rank in range(world):
+        single = list(ResumableDistributedSampler(dataset, rank, world, shuffle=shuffle, seed=seed, drop_last=True))
+        explicit = list(
+            ResumableDistributedSampler(dataset, rank, world, shuffle=shuffle, seed=seed, drop_last=True, num_passes=1)
+        )
+        assert single == explicit
+        multi = list(
+            ResumableDistributedSampler(dataset, rank, world, shuffle=shuffle, seed=seed, drop_last=True, num_passes=2)
+        )
+        # the first pass of a multi-pass sampler sees the same samples in the same order as the single pass
+        assert multi[: len(single)] == single
+
+
+def test_num_passes_covers_each_sample_once_per_pass_and_reshuffles():
+    dataset = list(range(120))
+    world = 4
+    samplers = [
+        ResumableDistributedSampler(dataset, r, world, shuffle=True, seed=42, drop_last=True, num_passes=2)
+        for r in range(world)
+    ]
+    per_rank = [list(s) for s in samplers]
+    assert all(len(p) == len(s) == 60 for p, s in zip(per_rank, samplers))
+    # reassemble the global order (rank r takes global positions r, r + world, ...)
+    global_order = [per_rank[i % world][i // world] for i in range(240)]
+    first, second = global_order[:120], global_order[120:]
+    assert sorted(first) == dataset and sorted(second) == dataset
+    assert first != second  # the second pass is reshuffled
+
+
+def test_num_passes_resume_skips_into_second_pass():
+    dataset = list(range(50))
+    full = list(ResumableDistributedSampler(dataset, 0, 1, shuffle=True, seed=7, drop_last=True, num_passes=2))
+    resumed = list(
+        ResumableDistributedSampler(
+            dataset, 0, 1, shuffle=True, seed=7, drop_last=True, num_passes=2, skip_num_global_samples=63
+        )
+    )
+    assert resumed == full[63:]
+
+
+def test_num_passes_rejects_zero():
+    with pytest.raises(ValueError):
+        ResumableDistributedSampler(list(range(10)), 0, 1, num_passes=0)

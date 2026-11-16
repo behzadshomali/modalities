@@ -34,6 +34,7 @@ class ResumableDistributedSampler(Sampler[T_co]):
         seed: Optional[int] = 0,
         drop_last: Optional[bool] = False,
         skip_num_global_samples: Optional[int] = 0,
+        num_passes: Optional[int] = 1,
     ) -> None:
         """Instantiates a distributed and resumable Sampler object.
 
@@ -51,6 +52,9 @@ class ResumableDistributedSampler(Sampler[T_co]):
                 Defaults to False.
             skip_num_global_samples (int, optional): Number of samples to skip, e.g., due to warmstart.
                 Defaults to 0.
+            num_passes (int, optional): Number of passes over the dataset, concatenated into one index.
+                Pass k is shuffled with seed + epoch + k, so pass 0 is identical to the single-pass order.
+                Use it when the token budget exceeds one epoch. Defaults to 1.
 
         Raises:
             RuntimeError: Requires distributed package to be available if num_replicas is None.
@@ -66,8 +70,11 @@ class ResumableDistributedSampler(Sampler[T_co]):
         self.epoch = epoch
         self.drop_last = drop_last
         self.skip_num_global_samples = skip_num_global_samples
+        if num_passes < 1:
+            raise ValueError(f"num_passes must be >= 1, got {num_passes}")
+        self.num_passes = num_passes
 
-        self.global_num_samples = len(self.dataset) - self.skip_num_global_samples
+        self.global_num_samples = len(self.dataset) * self.num_passes - self.skip_num_global_samples
         # If the dataset length is evenly divisible by # of replicas, then there
         # is no need to drop any data, since the dataset will be split equally.
         if self.drop_last and self.global_num_samples % self.num_replicas != 0:  # type: ignore[arg-type]
@@ -86,14 +93,16 @@ class ResumableDistributedSampler(Sampler[T_co]):
         self.shuffle = shuffle
         self.seed = seed
 
-    def __iter__(self) -> Iterator[T_co]:
+    def _pass_indices(self, k: int) -> list[int]:
         if self.shuffle:
-            # deterministically shuffle based on epoch and seed
+            # deterministically shuffle based on epoch, pass and seed
             g = torch.Generator()
-            g.manual_seed(self.seed + self.epoch)
-            indices_full = torch.randperm(len(self.dataset), generator=g).tolist()  # type: ignore[arg-type]
-        else:
-            indices_full = list(range(len(self.dataset)))  # type: ignore[arg-type]
+            g.manual_seed(self.seed + self.epoch + k)
+            return torch.randperm(len(self.dataset), generator=g).tolist()  # type: ignore[arg-type]
+        return list(range(len(self.dataset)))  # type: ignore[arg-type]
+
+    def __iter__(self) -> Iterator[T_co]:
+        indices_full = [i for k in range(self.num_passes) for i in self._pass_indices(k)]
 
         indices_without_skipped = indices_full[self.skip_num_global_samples :]
 
