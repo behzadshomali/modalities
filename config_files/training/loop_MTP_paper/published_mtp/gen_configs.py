@@ -177,6 +177,31 @@ def write_stage_a3() -> None:
     (out / "queue.txt").write_text("\n".join(queue) + "\n")
 
 
+# Stage A4 (90 nodes = 3 lanes):
+#   lane: third run of 5MTP_lastonly_deepseek_lam0.1 (A2 and A3 attempts died on NCCL watchdog
+#         timeouts at different steps and collectives, i.e. infra)
+#   lane: loop+gate TOP λ=0.05. TOP's best λ=0.1 was the low grid edge in both A1 cells, and
+#         DeepSeek already got its λ=0.05 check in A3 (equal tuning budget).
+#   lane: dense+TOP λ=0.05 (same grid-edge check on dense)
+A4_LAMBDA = 0.05
+
+
+def write_stage_a4() -> None:
+    out = HERE / "stage_a4"
+    out.mkdir(exist_ok=True)
+    rerun = HERE / "stage_a2" / f"5MTP_lastonly_deepseek_lam{_fmt(A2_LAMBDA['deepseek'])}.yaml"
+    queue = [f"{rerun} {A2_HOURS['loop']}"]
+    for name, text, hours in (
+        (f"5MTP_gate_top_lam{_fmt(A4_LAMBDA)}", loop_config("top", A4_LAMBDA, "gate"), A2_HOURS["loop"]),
+        (f"dense_top_lam{_fmt(A4_LAMBDA)}", dense_config("top", A4_LAMBDA), A2_HOURS["dense"]),
+    ):
+        path = out / f"{name}.yaml"
+        path.write_text(text)
+        queue.append(f"{path} {hours}")
+        print(f"stage_a4/{name}.yaml")
+    (out / "queue.txt").write_text("\n".join(queue) + "\n")
+
+
 def main() -> None:
     for name in write_smoke():
         print(name)
@@ -195,6 +220,7 @@ def main() -> None:
         print(f"stage_a1/{name}")
     write_stage_a2()
     write_stage_a3()
+    write_stage_a4()
     ctrl = HERE / "controls"
     ctrl.mkdir(exist_ok=True)
     (ctrl / "dense_initcontrol_trunkDefaultInit.yaml").write_text(dense_init_control_config())
