@@ -285,6 +285,10 @@ def write_stage_b() -> None:
         ("9MTP_gate_noaux", loop_noaux_config(9)),
         (f"9MTP_gate_deepseek_lam{_fmt(lam)}", loop_config("deepseek", lam, "gate", T=9)),
         (f"9MTP_gate_top_lam{_fmt(lam)}", loop_config("top", lam, "gate", T=9)),
+        # LoopMTP T=9 at the base budget, seed 42: the paper config re-run, because the original
+        # run's (0tk75cfh) checkpoint was purged and has no BPB. Gives a same-seed pair for B1/B2.
+        ("9MTP_loopmtp_seed42_base", _sub(LOOP_BASES[9][0].read_text(), "    tags: [9loop, alignment_sweep, seed]",
+                                          "    tags: [9loop, published_mtp, loopmtp_rerun, seed]")),
     ]
     b2 = [(f"9MTP_loopmtp_isoflop_{m}_{iso_flop_steps(9, m)}steps", loopmtp_iso_flop_config(9, m)) for m in ("top", "deepseek")]
     for qname, runs, extra in (("queue_b1.txt", b1, []), ("queue_b2.txt", b2, [write_stage_a5()])):

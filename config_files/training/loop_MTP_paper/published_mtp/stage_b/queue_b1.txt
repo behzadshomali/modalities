@@ -1,3 +1,4 @@
 /leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_b/9MTP_gate_noaux.yaml 6.8
 /leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_b/9MTP_gate_deepseek_lam0.1.yaml 6.8
 /leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_b/9MTP_gate_top_lam0.1.yaml 6.8
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_b/9MTP_loopmtp_seed42_base.yaml 6.8
