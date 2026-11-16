@@ -202,6 +202,27 @@ def write_stage_a4() -> None:
     (out / "queue.txt").write_text("\n".join(queue) + "\n")
 
 
+# Stage A5: loop+gate T=5 with no auxiliary loss at all (no LoopMTP alignment, no published MTP),
+# on the current code. It replaces the old reference g3klydul, whose checkpoint was purged so it has
+# no BPB. It is the "+0" row the gate DeepSeek/TOP cells are compared against.
+def loop_noaux_config() -> str:
+    t = LOOP_T5_BASE.read_text()
+    t = _sub(t, "    hidden_state_alignment_weight: 0.01\n",
+             "    hidden_state_alignment_weight: 0  # no-aux reference: no LoopMTP alignment, no published MTP\n")
+    t = _sub(t, "    experiment_id: WD${optimizer", "    experiment_id: NOAUX_gate_WD${optimizer")
+    t = _sub(t, "    tags: [5loop, alignment_sweep, seed]", "    tags: [5loop, published_mtp, noaux_reference, gate]")
+    return t
+
+
+def write_stage_a5() -> None:
+    out = HERE / "stage_a5"
+    out.mkdir(exist_ok=True)
+    path = out / "5MTP_gate_noaux.yaml"
+    path.write_text(loop_noaux_config())
+    (out / "queue.txt").write_text(f"{path} {A2_HOURS['loop']}\n")
+    print("stage_a5/5MTP_gate_noaux.yaml")
+
+
 def main() -> None:
     for name in write_smoke():
         print(name)
@@ -221,6 +242,7 @@ def main() -> None:
     write_stage_a2()
     write_stage_a3()
     write_stage_a4()
+    write_stage_a5()
     ctrl = HERE / "controls"
     ctrl.mkdir(exist_ok=True)
     (ctrl / "dense_initcontrol_trunkDefaultInit.yaml").write_text(dense_init_control_config())
