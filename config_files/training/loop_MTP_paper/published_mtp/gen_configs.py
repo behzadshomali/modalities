@@ -15,12 +15,15 @@ loop last-only a3jj3350 / xan93gz4.
 Usage: python gen_configs.py   (writes stage_a1/*.yaml next to this file)
 """
 
+import math
 from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parent
 DENSE_BASE = ROOT / "multiple_seeds" / "BASELINE_266M_seed540.yaml"
 LOOP_T5_BASE = ROOT / "rebuttal" / "5MTP_align0.01.yaml"
+# LoopMTP paper configs (seed 42) per depth T, with each T's tuned alignment weight.
+LOOP_BASES = {5: (LOOP_T5_BASE, "0.01"), 9: (ROOT / "rebuttal" / "9MTP_align0.15.yaml", "0.15")}
 
 # Stage A1: the λ sweep, on dense and on loop+gate T=5. TOP's paper default is λ=1 (plain sum).
 # DeepSeek-V3 used 0.3, then 0.1. Last-only reuses each method's best λ (stage A2).
@@ -77,10 +80,11 @@ def dense_init_control_config() -> str:
     return t
 
 
-def loop_config(method: str, lam: float, row: str) -> str:
+def loop_config(method: str, lam: float, row: str, T: int = 5) -> str:
     assert row in ("gate", "lastonly")
-    t = LOOP_T5_BASE.read_text()
-    t = _sub(t, "    hidden_state_alignment_weight: 0.01\n",
+    base, align = LOOP_BASES[T]
+    t = base.read_text()
+    t = _sub(t, f"    hidden_state_alignment_weight: {align}\n",
              "    hidden_state_alignment_weight: 0  # published-MTP baseline: no LoopMTP alignment\n"
              f"    aux_mtp_weight: {_fmt(lam)}  # published-MTP baseline ({method})\n"
              f"    aux_top_window: {TOP_WINDOW}\n")
@@ -89,7 +93,7 @@ def loop_config(method: str, lam: float, row: str) -> str:
         model_extra += '    ws_gate_ablation_mode: "last_only"  # no gate: MTP input is x^(T)\n'
     t = _sub(t, "    need_mtp_logits: false\n", "    need_mtp_logits: false\n" + model_extra)
     t = _sub(t, "    experiment_id: WD${optimizer", f"    experiment_id: PUBMTP_{method}_{row}_lam{_fmt(lam)}_WD${{optimizer")
-    t = _sub(t, "    tags: [5loop, alignment_sweep, seed]", f"    tags: [5loop, published_mtp, {method}, {row}]")
+    t = _sub(t, f"    tags: [{T}loop, alignment_sweep, seed]", f"    tags: [{T}loop, published_mtp, {method}, {row}]")
     return t
 
 
@@ -205,22 +209,93 @@ def write_stage_a4() -> None:
 # Stage A5: loop+gate T=5 with no auxiliary loss at all (no LoopMTP alignment, no published MTP),
 # on the current code. It replaces the old reference g3klydul, whose checkpoint was purged so it has
 # no BPB. It is the "+0" row the gate DeepSeek/TOP cells are compared against.
-def loop_noaux_config() -> str:
-    t = LOOP_T5_BASE.read_text()
-    t = _sub(t, "    hidden_state_alignment_weight: 0.01\n",
+def loop_noaux_config(T: int = 5) -> str:
+    base, align = LOOP_BASES[T]
+    t = base.read_text()
+    t = _sub(t, f"    hidden_state_alignment_weight: {align}\n",
              "    hidden_state_alignment_weight: 0  # no-aux reference: no LoopMTP alignment, no published MTP\n")
     t = _sub(t, "    experiment_id: WD${optimizer", "    experiment_id: NOAUX_gate_WD${optimizer")
-    t = _sub(t, "    tags: [5loop, alignment_sweep, seed]", "    tags: [5loop, published_mtp, noaux_reference, gate]")
+    t = _sub(t, f"    tags: [{T}loop, alignment_sweep, seed]", f"    tags: [{T}loop, published_mtp, noaux_reference, gate]")
     return t
 
 
-def write_stage_a5() -> None:
+def write_stage_a5() -> Path:
+    """The T=5 no-aux reference. It runs as the third lane of Stage B2 (bprod needs >= 65 nodes)."""
     out = HERE / "stage_a5"
     out.mkdir(exist_ok=True)
     path = out / "5MTP_gate_noaux.yaml"
     path.write_text(loop_noaux_config())
-    (out / "queue.txt").write_text(f"{path} {A2_HOURS['loop']}\n")
     print("stage_a5/5MTP_gate_noaux.yaml")
+    return path
+
+
+# Stage B: the head-to-head at T=9, gate row. There the LoopMTP effect on train CE is -0.026 vs the
+# no-aux gate (T=5: -0.001, T=7: -0.0065), about 4x the seed spread, so the comparison can resolve.
+# DeepSeek/TOP reuse λ=0.1, their best at T=5 in every cell (no T=9 sweep).
+#
+# Iso-FLOP LoopMTP: TOP and DeepSeek drop their extra modules at inference, so LoopMTP gets the extra
+# training FLOPs they spend as extra tokens. FLOPs/token use the 6N rule on matmul params plus causal
+# attention (6 * S * d per block pass). LoopMTP's alignment loss is an embedding lookup plus a cosine,
+# so it costs ~0 FLOPs. The token budget exceeds one epoch (27,868 steps), so the sampler takes
+# num_passes: 2 and the run repeats 3-4% of samples. Pass 0 has the same order as the paper run.
+V, D, S, N_LAYER = 50304, 1024, 2048, 12
+TRUNK = 260_355_856 - 2 * V * D  # loop model params (from the training logs) minus wte and lm_head
+DS_EXTRA = 275_303_248 - 260_355_856  # DeepSeek MTP block + projection
+BASE_STEPS, TOKENS_PER_STEP = 27868, 2048 * 120
+B_HOURS = 6.8  # T=9 on 30 nodes is ~6.3 h at the base budget
+
+
+def flops_per_token(T: int, extra: str | None = None) -> float:
+    f = 6 * (T * TRUNK + V * D) + 6 * T * N_LAYER * S * D
+    if extra == "top":
+        f += 6 * V * D
+    elif extra == "deepseek":
+        f += 6 * (DS_EXTRA + V * D) + 6 * S * D
+    return f
+
+
+def iso_flop_steps(T: int, method: str) -> int:
+    """Steps that give LoopMTP the training FLOPs of `method` at the base budget, rounded up to a
+    multiple of 3 so the third checkpoint lands on the final step."""
+    steps = math.ceil(BASE_STEPS * flops_per_token(T, method) / flops_per_token(T))
+    return steps + (-steps) % 3
+
+
+def loopmtp_iso_flop_config(T: int, method: str) -> str:
+    base, align = LOOP_BASES[T]
+    steps = iso_flop_steps(T, method)
+    t = base.read_text()
+    t = _sub(t, "    checkpointing_interval_in_steps: 9288 # 3 checkpoints",
+             f"    checkpointing_interval_in_steps: {steps // 3} # 3 checkpoints, the last one on the final step")
+    t = _sub(t, "    evaluation_interval_in_steps: 9288 # 3 evaluations", f"    evaluation_interval_in_steps: {steps // 3}")
+    t = _sub(t, "    num_target_tokens: 6_848_839_680 # 27868 x 2048 x 120",
+             f"    num_target_tokens: {steps * TOKENS_PER_STEP} # {steps} x 2048 x 120: iso-FLOP with {method}")
+    t = _sub(t, "            drop_last: true\n            skip_num_global_samples:",
+             "            drop_last: true\n            num_passes: 2  # budget exceeds one epoch\n            skip_num_global_samples:")
+    t = _sub(t, "    experiment_id: WD${optimizer", f"    experiment_id: ISOFLOP_{method}_{steps}steps_WD${{optimizer")
+    t = _sub(t, f"    tags: [{T}loop, alignment_sweep, seed]", f"    tags: [{T}loop, published_mtp, iso_flop, {method}]")
+    return t
+
+
+def write_stage_b() -> None:
+    out = HERE / "stage_b"
+    out.mkdir(exist_ok=True)
+    lam = 0.1
+    b1 = [
+        ("9MTP_gate_noaux", loop_noaux_config(9)),
+        (f"9MTP_gate_deepseek_lam{_fmt(lam)}", loop_config("deepseek", lam, "gate", T=9)),
+        (f"9MTP_gate_top_lam{_fmt(lam)}", loop_config("top", lam, "gate", T=9)),
+    ]
+    b2 = [(f"9MTP_loopmtp_isoflop_{m}_{iso_flop_steps(9, m)}steps", loopmtp_iso_flop_config(9, m)) for m in ("top", "deepseek")]
+    for qname, runs, extra in (("queue_b1.txt", b1, []), ("queue_b2.txt", b2, [write_stage_a5()])):
+        queue = []
+        for name, text in runs:
+            path = out / f"{name}.yaml"
+            path.write_text(text)
+            queue.append(f"{path} {B_HOURS}")
+            print(f"stage_b/{name}.yaml")
+        queue += [f"{p} {A2_HOURS['loop']}" for p in extra]
+        (out / qname).write_text("\n".join(queue) + "\n")
 
 
 def main() -> None:
@@ -242,7 +317,7 @@ def main() -> None:
     write_stage_a2()
     write_stage_a3()
     write_stage_a4()
-    write_stage_a5()
+    write_stage_b()
     ctrl = HERE / "controls"
     ctrl.mkdir(exist_ok=True)
     (ctrl / "dense_initcontrol_trunkDefaultInit.yaml").write_text(dense_init_control_config())
