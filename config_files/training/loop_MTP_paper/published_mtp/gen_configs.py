@@ -302,6 +302,34 @@ def write_stage_b() -> None:
         (out / qname).write_text("\n".join(queue) + "\n")
 
 
+# Stage B3: seed replicates at T=9 (gate row). The new no-aux seed-42 run (2.5528) matches LoopMTP
+# (2.5526), while the old no-aux run nryl7th7 (same config and seed) degraded from ~5k steps on
+# (2.5757). Seeds 540/3812 test whether no-aux at T=9 is unstable. LoopMTP T=9 already has these
+# two seeds with BPB (3uc8vgsu, hrj4yxyw). The seed only sets the sampler's data order, as in
+# multiple_seeds/. bprod needs >= 65 nodes, so a third 30-node lane is paid for anyway; it runs a
+# TOP λ=0.1 seed-540 replicate, TOP being the T=9 published-MTP cell inside seed noise (+0.0065).
+B3_SEEDS = (540, 3812)
+
+
+def with_seed(text: str, seed: int) -> str:
+    t = _sub(text, "            seed: 42\n", f"            seed: {seed}\n")
+    return _sub(t, "\n    experiment_id: ", f"\n    experiment_id: SEED{seed}_")
+
+
+def write_stage_b3() -> None:
+    out = HERE / "stage_b3"
+    out.mkdir(exist_ok=True)
+    runs = [(f"9MTP_gate_noaux_seed{s}", with_seed(loop_noaux_config(9), s)) for s in B3_SEEDS]
+    runs.append(("9MTP_gate_top_lam0.1_seed540", with_seed(loop_config("top", 0.1, "gate", T=9), 540)))
+    queue = []
+    for name, text in runs:
+        path = out / f"{name}.yaml"
+        path.write_text(text)
+        queue.append(f"{path} {B_HOURS}")
+        print(f"stage_b3/{name}.yaml")
+    (out / "queue.txt").write_text("\n".join(queue) + "\n")
+
+
 def main() -> None:
     for name in write_smoke():
         print(name)
@@ -322,6 +350,7 @@ def main() -> None:
     write_stage_a3()
     write_stage_a4()
     write_stage_b()
+    write_stage_b3()
     ctrl = HERE / "controls"
     ctrl.mkdir(exist_ok=True)
     (ctrl / "dense_initcontrol_trunkDefaultInit.yaml").write_text(dense_init_control_config())

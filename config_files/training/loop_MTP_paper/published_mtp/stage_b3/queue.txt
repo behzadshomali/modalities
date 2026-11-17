@@ -1,0 +1,3 @@
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_b3/9MTP_gate_noaux_seed540.yaml 6.8
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_b3/9MTP_gate_noaux_seed3812.yaml 6.8
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_b3/9MTP_gate_top_lam0.1_seed540.yaml 6.8
