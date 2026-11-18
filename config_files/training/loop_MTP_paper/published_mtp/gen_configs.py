@@ -330,6 +330,34 @@ def write_stage_b3() -> None:
     (out / "queue.txt").write_text("\n".join(queue) + "\n")
 
 
+# Stage P: LoopMTP without the ponder term (KL of the gate distribution to uniform, fixed weight
+# 0.05) at every main depth. These are the paper configs, seed 42, base budget, each T at its tuned
+# alignment weight. The May ablation (../ponder_loss_ablation/, at alignment 0.3) suggested
+# no-ponder hurts at T=3, does nothing at T=5/7, and helps at T>=9. This probe gets the 16-task BPB
+# for that on the paper's λ. Same-seed references with ponder: T3 / T5 e3g7yfid / T7 / T9 lbma80m7.
+PONDER_PROBE = {3: ("3MTP_align0.01.yaml", 4.5), 5: ("5MTP_align0.01.yaml", 5.2),
+                7: ("7MTP_align0.05.yaml", 6.0), 9: ("9MTP_align0.15.yaml", B_HOURS)}
+
+
+def no_ponder(text: str) -> str:
+    t = _sub(text, "    ponder_weight: 0.05 # Initial value (will be overridden by scheduler)\n",
+             "    ponder_weight: 0  # stage P: ponder term removed\n")
+    t = _sub(t, "\n    experiment_id: WD", "\n    experiment_id: NOPONDER_WD")
+    return t.replace("    tags: [", "    tags: [no_ponder, ", 1)
+
+
+def write_stage_p() -> None:
+    out = HERE / "stage_p"
+    out.mkdir(exist_ok=True)
+    queue = []
+    for T, (fname, hours) in sorted(PONDER_PROBE.items(), reverse=True):  # longest first
+        path = out / f"{T}MTP_loopmtp_noponder.yaml"
+        path.write_text(no_ponder((ROOT / "rebuttal" / fname).read_text()))
+        queue.append(f"{path} {hours}")
+        print(f"stage_p/{path.name}")
+    (out / "queue.txt").write_text("\n".join(queue) + "\n")
+
+
 def main() -> None:
     for name in write_smoke():
         print(name)
@@ -351,6 +379,7 @@ def main() -> None:
     write_stage_a4()
     write_stage_b()
     write_stage_b3()
+    write_stage_p()
     ctrl = HERE / "controls"
     ctrl.mkdir(exist_ok=True)
     (ctrl / "dense_initcontrol_trunkDefaultInit.yaml").write_text(dense_init_control_config())
