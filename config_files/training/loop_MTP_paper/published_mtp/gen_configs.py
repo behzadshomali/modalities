@@ -358,6 +358,28 @@ def write_stage_p() -> None:
     (out / "queue.txt").write_text("\n".join(queue) + "\n")
 
 
+# Stage C: seed replicates (540, 3812) of the two best published-MTP cells at T=5 (gate row):
+# TOP λ=0.1 (dc4krv5b, BPB 0.7957) and DeepSeek λ=0.3 (acvj3a3v, 0.7957). Both tie LoopMTP T=5
+# (3 seeds 0.7960/0.8016/0.7991), and same-seed reruns differ by 0.007-0.012 train CE, so the
+# parity claim needs 3 seeds per side. T=5 LoopMTP takes ~4.3 h; DS/TOP add 5-7% FLOPs.
+C_SEEDS = (540, 3812)
+C_HOURS = 5.5
+
+
+def write_stage_c() -> None:
+    out = HERE / "stage_c"
+    out.mkdir(exist_ok=True)
+    queue = []
+    for method, lam in (("top", 0.1), ("deepseek", 0.3)):
+        for s in C_SEEDS:
+            name = f"5MTP_gate_{method}_lam{_fmt(lam)}_seed{s}"
+            path = out / f"{name}.yaml"
+            path.write_text(with_seed(loop_config(method, lam, "gate"), s))
+            queue.append(f"{path} {C_HOURS}")
+            print(f"stage_c/{name}.yaml")
+    (out / "queue.txt").write_text("\n".join(queue) + "\n")
+
+
 def main() -> None:
     for name in write_smoke():
         print(name)
@@ -380,6 +402,7 @@ def main() -> None:
     write_stage_b()
     write_stage_b3()
     write_stage_p()
+    write_stage_c()
     ctrl = HERE / "controls"
     ctrl.mkdir(exist_ok=True)
     (ctrl / "dense_initcontrol_trunkDefaultInit.yaml").write_text(dense_init_control_config())
