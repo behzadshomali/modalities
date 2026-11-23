@@ -192,3 +192,7 @@ olmes/
 
 # Large local data file (exceeds GitHub 100MB limit)
 src/modalities/notebooks/train.jsonl
+
+# confidential review material: keep out of the public repo
+Loop_MTP_paper_exp/rebuttal_results/replies/
+paper/
