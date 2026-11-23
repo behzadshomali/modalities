@@ -1,0 +1,3 @@
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_d/5MTP_combo_loopmtp_deepseek_lam0.3_seed42.yaml 5.5
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_d/5MTP_combo_loopmtp_deepseek_lam0.3_seed540.yaml 5.5
+/leonardo_work/AIFAC_S07_154/bshomali/modalities/config_files/training/loop_MTP_paper/published_mtp/stage_d/5MTP_combo_loopmtp_deepseek_lam0.3_seed3812.yaml 5.5

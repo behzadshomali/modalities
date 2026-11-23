@@ -380,6 +380,36 @@ def write_stage_c() -> None:
     (out / "queue.txt").write_text("\n".join(queue) + "\n")
 
 
+# Stage D: LoopMTP + DeepSeek-MTP combined at T=5 (gate row), seeds 42/540/3812. Stage C showed
+# DS λ=0.3 beats LoopMTP at T=5 by ~0.006 BPB (3 seeds); this tests whether the two are
+# complementary. Same as the DS λ=0.3 baseline but with the paper's alignment weight (0.01) kept on.
+D_SEEDS = (42, 540, 3812)
+D_HOURS = 5.5
+
+
+def combo_config(lam: float = 0.3, T: int = 5) -> str:
+    _, align = LOOP_BASES[T]
+    t = loop_config("deepseek", lam, "gate", T)
+    t = _sub(t, "    hidden_state_alignment_weight: 0  # published-MTP baseline: no LoopMTP alignment\n",
+             f"    hidden_state_alignment_weight: {align}  # stage D: LoopMTP alignment + DeepSeek-MTP\n")
+    t = _sub(t, "    experiment_id: PUBMTP_deepseek_gate_", "    experiment_id: COMBO_loopmtp_deepseek_gate_")
+    return _sub(t, "    tags: [5loop, published_mtp, deepseek, gate]", "    tags: [5loop, published_mtp, combo_loopmtp_deepseek, gate]")
+
+
+def write_stage_d() -> None:
+    out = HERE / "stage_d"
+    out.mkdir(exist_ok=True)
+    queue = []
+    for s in D_SEEDS:
+        name = f"5MTP_combo_loopmtp_deepseek_lam0.3_seed{s}"
+        path = out / f"{name}.yaml"
+        text = combo_config()
+        path.write_text(text if s == 42 else with_seed(text, s))
+        queue.append(f"{path} {D_HOURS}")
+        print(f"stage_d/{name}.yaml")
+    (out / "queue.txt").write_text("\n".join(queue) + "\n")
+
+
 def main() -> None:
     for name in write_smoke():
         print(name)
@@ -403,6 +433,7 @@ def main() -> None:
     write_stage_b3()
     write_stage_p()
     write_stage_c()
+    write_stage_d()
     ctrl = HERE / "controls"
     ctrl.mkdir(exist_ok=True)
     (ctrl / "dense_initcontrol_trunkDefaultInit.yaml").write_text(dense_init_control_config())
