@@ -60,6 +60,9 @@ RUNS = [
     ("600M", "dense baseline", 42, "6f27486db37c970b"),
     ("1B", "T3 lastOnly", 42, "6b4d8be623783ff8"), ("1B", "T3 LoopMTP align0.05", 42, "829bf83159be250a"),
     ("1B", "T7 lastOnly", 42, "7708e45a7d3839b5"), ("1B", "T7 LoopMTP align0.05", 42, "c7e5792f6eb08b47"),
+    # 1B non-looped baseline = large_scale/BASELINE_952M.yaml (experiment id large_BASELINE_952M_27B),
+    # same 27.38B-token budget and 524K-token batch as the 1B looped runs. Empty until its BPB evals exist.
+    ("1B", "dense baseline", 42, "7ebe2577142e9639"),
 ]
 
 
