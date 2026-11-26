@@ -1,6 +1,9 @@
 # Resubmission results: published-MTP baselines, seeds, ponder, scaling
 
-Status as of 2026-11-23. All runs below are trained and evaluated. Stage D (LoopMTP + DeepSeek-MTP, T=5) is queued as job 65187532.
+Status as of 2026-11-26. All runs below are trained and evaluated, except as noted here.
+
+- **Stage D** (LoopMTP align 0.01 + DeepSeek-MTP λ0.3, T=5, 3 seeds) finished training on 2026-11-26 as job 65229635 (about 4 h per run). Its BPB jobs (65268045-47) are pending, so there are no results yet.
+- **Stage S** (DS λ0.3 and TOP λ0.1 at **1B, T=7, 30% budget**, gate backbone; job 65233113) **crashed at its first evaluation**, after 5 minutes. On 256 ranks with test batch 8 and drop_last, the SMALL_EVAL set (fewer than 2048 samples) gave every rank 0 batches (KeyError NUM_SAMPLES). It is fixed in `gen_stage_s.py` with test batch 4, which keeps the sweep's 1024 eval samples. It needs resubmitting. It will be compared with the 1B LoopMTP λ0.05 30%-sweep run (BPB 0.7021), with λ taken from the 266M T=5 winners and no 1B tuning.
 
 **Metric.** 16-task average BPB from `benchmarks_v4`; lower is better. The 16 tasks are 7 Minerva-math, 2 code (HumanEval, MBPP) and 7 other (ARC-E/C, HellaSwag, WinoGrande, SocialIQA, PIQA, LAMBADA). Each run is scored at its final checkpoint.
 - Per-run numbers, including the math/code/other breakdown and W&B IDs, are in [bpb_runs.csv](bpb_runs.csv).

@@ -42,6 +42,10 @@ def config(method: str, lam: float, gas: int = 1) -> str:
     t = _sub(t, "    need_mtp_logits: false\n", f"    need_mtp_logits: false\n    aux_mtp_type: {method}\n")
     t = _sub(t, GAS_LINE,
              f"    gradient_accumulation_steps: {gas} # StepLaw batch: 2048*256*1*1 = 524,288 tokens/step (64 nodes)")
+    # The SMALL_EVAL test set has fewer than 2048 samples. With drop_last and 256 ranks x batch 8, every
+    # rank got 0 eval batches, and the first evaluation crashed (KeyError NUM_SAMPLES, job 65233113).
+    # Batch 4 x 256 ranks = 1024 samples per evaluation, the same as the sweep's 8 x 128.
+    t = _sub(t, "        batch_size: 8\n", "        batch_size: 4  # 256 ranks; keeps the sweep's 1024 eval samples\n")
     t = _sub(t, "    experiment_id: SCALING_sweep30_1B_WD",
              f"    experiment_id: SCALING_sweep30_1B_PUBMTP_{method}_gate_lam{_fmt(lam)}_WD")
     t = _sub(t, "    tags: [scaling, 1B, sweep, 7loop]", f"    tags: [scaling, 1B, sweep, 7loop, published_mtp, {method}]")
