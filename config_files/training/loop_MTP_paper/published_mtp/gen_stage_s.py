@@ -15,7 +15,13 @@ Layout: one 128-node bprod job (bprod needs >= 65 nodes), 2 lanes of 64 nodes. T
 stays at 524,288 tokens/step: 256 GPUs x mbs 1 x gas 1, instead of the sweep's 128 GPUs x gas 2.
 The queue runner cannot resume, so each run has to finish within one 24 h allocation.
 
-Usage: python gen_stage_s.py   (writes stage_s/*.yaml, stage_s/queue.txt and smoke/1B_*.yaml)
+Warmstart: stage_s/warmstart/*.yaml apply the same substitutions to the sweep's warmstart
+counterpart (../scaling/warmstart/sweep_30pct/1B/7MTP_align0.05.yaml), which differs only in the resume
+plumbing (training_progress from the checkpoint path, DCP app_state, scheduler last_epoch). Run them with
+src/modalities/sbatch/warmstart_pubmtp_single.sbatch. Added after the DeepSeek run hung twice (65282427,
+65303713 at step ~6230; resumed from its step-5968 checkpoint).
+
+Usage: python gen_stage_s.py   (writes stage_s/*.yaml, stage_s/warmstart/*.yaml, stage_s/queue.txt and smoke/1B_*.yaml)
 """
 
 from pathlib import Path
@@ -24,6 +30,7 @@ from gen_configs import _fmt, _sub
 
 HERE = Path(__file__).resolve().parent
 BASE = HERE.parent / "scaling" / "sweep_30pct" / "1B" / "7MTP_align0.05.yaml"
+WARM_BASE = HERE.parent / "scaling" / "warmstart" / "sweep_30pct" / "1B" / "7MTP_align0.05.yaml"
 LAMBDAS = {"deepseek": 0.3, "top": 0.1}
 TOP_WINDOW = 4096
 # Hour estimate for the queue runner: the 32-node segments ran about 560 steps/h, so 15,666
@@ -33,8 +40,8 @@ HOURS = 20
 GAS_LINE = "    gradient_accumulation_steps: 2 # StepLaw batch: 2048*128*1*2 = 524,288 tokens/step (32 nodes)"
 
 
-def config(method: str, lam: float, gas: int = 1) -> str:
-    t = BASE.read_text()
+def config(method: str, lam: float, gas: int = 1, base: Path = BASE) -> str:
+    t = base.read_text()
     t = _sub(t, "    hidden_state_alignment_weight: 0.05\n",
              "    hidden_state_alignment_weight: 0  # published-MTP baseline: no LoopMTP alignment\n"
              f"    aux_mtp_weight: {_fmt(lam)}  # published-MTP baseline ({method})\n"
@@ -63,12 +70,14 @@ def smoke(text: str, steps: int = 40) -> str:
 def main() -> None:
     out = HERE / "stage_s"
     out.mkdir(exist_ok=True)
+    (out / "warmstart").mkdir(exist_ok=True)
     queue = []
     for method, lam in LAMBDAS.items():
         name = f"1B_7MTP_gate_{method}_lam{_fmt(lam)}_30pct"
         text = config(method, lam)
         (out / f"{name}.yaml").write_text(text)
         (HERE / "smoke" / f"{name}.yaml").write_text(smoke(text))
+        (out / "warmstart" / f"{name}.yaml").write_text(config(method, lam, base=WARM_BASE))
         queue.append(f"{out / name}.yaml {HOURS}")
         print(f"stage_s/{name}.yaml  smoke/{name}.yaml")
     (out / "queue.txt").write_text("\n".join(queue) + "\n")
