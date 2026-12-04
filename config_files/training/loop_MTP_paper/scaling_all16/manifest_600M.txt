@@ -1,0 +1,3 @@
+config_files/training/loop_MTP_paper/scaling_all16/full/600M/7MTP_align0.05.yaml config_files/training/loop_MTP_paper/scaling_all16/warmstart/full/600M/7MTP_align0.05.yaml all16_full_600M_7MTP_align0.05
+config_files/training/loop_MTP_paper/scaling_all16/baselines/600M/7MTP_loop_lastOnly.yaml config_files/training/loop_MTP_paper/scaling_all16/warmstart/baselines/600M/7MTP_loop_lastOnly.yaml all16_baselines_600M_7MTP_loop_lastOnly
+config_files/training/loop_MTP_paper/scaling_all16/baselines/600M/BASELINE_600M.yaml config_files/training/loop_MTP_paper/scaling_all16/warmstart/baselines/600M/BASELINE_600M.yaml all16_baselines_600M_BASELINE_600M

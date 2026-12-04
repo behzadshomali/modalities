@@ -1,0 +1,6 @@
+config_files/training/loop_MTP_paper/scaling_all16/full/1B/7MTP_align0.05.yaml config_files/training/loop_MTP_paper/scaling_all16/warmstart/full/1B/7MTP_align0.05.yaml all16_full_1B_7MTP_align0.05
+config_files/training/loop_MTP_paper/scaling_all16/baselines/1B/7MTP_loop_lastOnly.yaml config_files/training/loop_MTP_paper/scaling_all16/warmstart/baselines/1B/7MTP_loop_lastOnly.yaml all16_baselines_1B_7MTP_loop_lastOnly
+config_files/training/loop_MTP_paper/scaling_all16/baselines/1B/BASELINE_1B.yaml config_files/training/loop_MTP_paper/scaling_all16/warmstart/baselines/1B/BASELINE_1B.yaml all16_baselines_1B_BASELINE_1B
+config_files/training/loop_MTP_paper/scaling_all16/sweep_30pct/1B/7MTP_align0.05.yaml config_files/training/loop_MTP_paper/scaling_all16/warmstart/sweep_30pct/1B/7MTP_align0.05.yaml all16_sweep_30pct_1B_7MTP_align0.05
+config_files/training/loop_MTP_paper/scaling_all16/sweep_30pct/1B/7MTP_gate_deepseek_lam0.3.yaml config_files/training/loop_MTP_paper/scaling_all16/warmstart/sweep_30pct/1B/7MTP_gate_deepseek_lam0.3.yaml all16_sweep_30pct_1B_7MTP_gate_deepseek_lam0.3
+config_files/training/loop_MTP_paper/scaling_all16/sweep_30pct/1B/7MTP_gate_top_lam0.1.yaml config_files/training/loop_MTP_paper/scaling_all16/warmstart/sweep_30pct/1B/7MTP_gate_top_lam0.1.yaml all16_sweep_30pct_1B_7MTP_gate_top_lam0.1
