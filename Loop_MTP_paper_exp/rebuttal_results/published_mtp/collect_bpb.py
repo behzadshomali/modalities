@@ -7,8 +7,9 @@ Re-run after new BPB jobs finish:  python collect_bpb.py
 import csv, glob, json, os, statistics as st
 from pathlib import Path
 
-B = "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v4"
-OUT = Path(__file__).with_name("bpb_runs.csv")
+B = os.environ.get("EVAL_BENCHMARK_ROOT", "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v4")  # override off Leonardo
+# Off Leonardo the old runs are missing: set BPB_OUT (e.g. bpb_runs_all16.csv) so bpb_runs.csv is not overwritten.
+OUT = Path(os.environ["BPB_OUT"]) if os.environ.get("BPB_OUT") else Path(__file__).with_name("bpb_runs.csv")
 
 # (group, label, seed, wandb/run id)
 RUNS = [
@@ -76,8 +77,12 @@ def score(rid):
         n = os.path.basename(f)
         cats["math" if "minerva" in n else "code" if ("humaneval" in n or "mbpp" in n) else "other"].append(v)
     allv = sum(cats.values(), [])
+    groups = {k: (st.mean(v) if v else None) for k, v in cats.items()}
+    # avg = mean over all 16 tasks; avg3 = mean of the QA / math / code group means, the "Avg" of the
+    # paper's Table 1 and scaling tables.
+    avg3 = st.mean(groups.values()) if all(v is not None for v in groups.values()) else None
     return dict(step=steps[-1].rsplit("_", 1)[1], n_tasks=len(allv), avg=st.mean(allv) if allv else None,
-                **{k: (st.mean(v) if v else None) for k, v in cats.items()})
+                avg3=avg3, **groups)
 
 
 rows = []
@@ -88,6 +93,6 @@ for g, lab, seed, rid in RUNS:
     rows.append(r)
     print(f"{g:12s} {lab:40s} {seed:5d} {rid:18s} {r.get('n_tasks','-')!s:>3} {r.get('avg','MISSING')}")
 with open(OUT, "w", newline="") as fh:
-    w = csv.DictWriter(fh, fieldnames=["group", "label", "seed", "run_id", "step", "n_tasks", "avg", "math", "code", "other"])
+    w = csv.DictWriter(fh, fieldnames=["group", "label", "seed", "run_id", "step", "n_tasks", "avg", "avg3", "math", "code", "other"])
     w.writeheader(); w.writerows(rows)
 print("wrote", OUT)

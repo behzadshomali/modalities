@@ -23,7 +23,9 @@ import json
 import traceback
 from pathlib import Path
 
-HF_CACHE="/leonardo_work/AIFAC_S07_154/bshomali/HF_cache"
+# Every path below can be overridden by an environment variable (EVAL_*), so the same script runs
+# on clusters other than Leonardo. Unset, the Leonardo defaults apply.
+HF_CACHE = os.environ.get("EVAL_HF_CACHE", "/leonardo_work/AIFAC_S07_154/bshomali/HF_cache")
 os.environ["HF_HOME"] = HF_CACHE
 os.environ["HF_DATASETS_CACHE"] = HF_CACHE
 os.environ["HF_HUB_OFFLINE"] = "1"
@@ -43,14 +45,19 @@ ENTITY = "behzadshomali"
 TRAINING_PROJECT = "loop_MTP_paper"
 EVAL_PROJECT = "loop_MTP_paper_evals"
 PROJECT = EVAL_PROJECT  # backwards-compat alias
-CHECKPOINTS_ROOT = "/leonardo_work/AIFAC_S07_154/bshomali/checkpoints"
-CHECKPOINTS_ROOT_FALLBACK = "/leonardo_scratch/large/userexternal/bshomali/checkpoints"
-BENCHMARK_ROOT = "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v4"
+CHECKPOINTS_ROOT = os.environ.get("EVAL_CHECKPOINTS_ROOT", "/leonardo_work/AIFAC_S07_154/bshomali/checkpoints")
+CHECKPOINTS_ROOT_FALLBACK = os.environ.get(
+    "EVAL_CHECKPOINTS_ROOT_FALLBACK", "/leonardo_scratch/large/userexternal/bshomali/checkpoints"
+)
+BENCHMARK_ROOT = os.environ.get("EVAL_BENCHMARK_ROOT", "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v4")
 MAX_LENGTH = 2048
 
 # Directory where offline W&B run data will be stored.
 # Point `wandb sync` here after regaining internet access.
-WANDB_OFFLINE_DIR = "/leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/"
+WANDB_OFFLINE_DIR = os.environ.get(
+    "EVAL_WANDB_OFFLINE_DIR",
+    "/leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/",
+)
 
 # 1. TASKS
 TASKS_TO_RUN = [

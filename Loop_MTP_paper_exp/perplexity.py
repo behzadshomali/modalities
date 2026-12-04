@@ -10,8 +10,8 @@ import torch
 import torch.nn.functional as F
 from tqdm import tqdm
 
-WORKSPACE_ROOT = Path('/raid/s3/opengptx/behzad_shomali')
-MODALITIES_SRC = WORKSPACE_ROOT / 'modalities' / 'src'
+# Repo-relative, so the script runs from any checkout (was /raid/s3/opengptx/behzad_shomali/modalities/src).
+MODALITIES_SRC = Path(__file__).resolve().parent.parent / 'src'
 if str(MODALITIES_SRC) not in sys.path:
     sys.path.insert(0, str(MODALITIES_SRC))
 
@@ -21,6 +21,9 @@ def _checkpoint_subpath(chechkpoint_name: str) -> str:
     return os.path.join(chechkpoint_name, f"eid_{chechkpoint_name}-seen_steps_27864-seen_tokens_6847856640-target_steps_27868-target_tokens_6848839680")
 
 def build_checkpoint_path(chechkpoint_name: str) -> str:
+    # An existing absolute path (from --checkpoints) is used as is.
+    if os.path.isabs(chechkpoint_name) and os.path.isdir(chechkpoint_name):
+        return chechkpoint_name
     subpath = _checkpoint_subpath(chechkpoint_name)
     primary = os.path.join(CHECKPOINT_PREFIX, subpath)
     if os.path.exists(primary):
@@ -31,7 +34,7 @@ def build_checkpoint_path(chechkpoint_name: str) -> str:
     return primary
 
 # ----- Checkpoints -----
-CHECKPOINT_PREFIX = "/leonardo_work/AIFAC_S07_154/bshomali/checkpoints/"
+CHECKPOINT_PREFIX = os.environ.get("PPL_CHECKPOINT_PREFIX", "/leonardo_work/AIFAC_S07_154/bshomali/checkpoints/")
 CHECKPOINT_PREFIX_FALLBACK = "/leonardo_scratch/large/userexternal/bshomali/checkpoints/"
 CHECKPOINT_PATHS = [
     "2026-07-23__01-35-09_5ede711f63427265", # baseline randomseed540
@@ -90,7 +93,10 @@ DATASET_SPLIT = 'train'
 TEXT_KEY = 'text'
 
 # ----- Token-buffer cache (so every run uses the same tokens) -----
-TOKEN_CACHE_DIR = Path('/leonardo_work/AIFAC_S07_154/bshomali/modalities/Loop_MTP_paper_exp/.ppl_cache')
+# Override with PPL_TOKEN_CACHE_DIR / PPL_LOG_DIR off Leonardo. Copy the cached .npy buffers rather than
+# rebuilding them: they are the exact 5M tokens every published number was scored on.
+TOKEN_CACHE_DIR = Path(os.environ.get(
+    'PPL_TOKEN_CACHE_DIR', '/leonardo_work/AIFAC_S07_154/bshomali/modalities/Loop_MTP_paper_exp/.ppl_cache'))
 TOKEN_CACHE_DIR.mkdir(parents=True, exist_ok=True)
 # The cache key encodes everything that affects the token sequence.
 # It does NOT include the checkpoint — the same buffer is reused across checkpoints.
@@ -106,7 +112,8 @@ OWT_TOKEN_CACHE_FILE = TOKEN_CACHE_DIR / (
 )
 
 # ----- Logging -----
-LOG_DIR = Path('/leonardo_work/AIFAC_S07_154/bshomali/modalities/Loop_MTP_paper_exp/ppl_logs')
+LOG_DIR = Path(os.environ.get(
+    'PPL_LOG_DIR', '/leonardo_work/AIFAC_S07_154/bshomali/modalities/Loop_MTP_paper_exp/ppl_logs'))
 LOG_DIR.mkdir(parents=True, exist_ok=True)
 
 def _setup_log(log_file: Path):
@@ -226,7 +233,16 @@ _parser.add_argument(
     help='Which datasets to evaluate on (fineweb-edu/fwedu, owt/openwebtext). '
          'If omitted, evaluate on both.',
 )
+_parser.add_argument(
+    '--checkpoints',
+    nargs='+',
+    default=None,
+    help='Absolute paths of checkpoint folders (the eid_...-seen_steps_... directories) to evaluate '
+         'instead of the hard-coded CHECKPOINT_PATHS list.',
+)
 _args, _ = _parser.parse_known_args()
+if _args.checkpoints:
+    CHECKPOINT_PATHS = _args.checkpoints
 if _args.datasets is None:
     SELECTED_DATASETS = {'fineweb-edu', 'owt'}
 else:

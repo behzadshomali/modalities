@@ -23,14 +23,16 @@ import json
 import traceback
 from pathlib import Path
 
-HF_CACHE="/leonardo_work/AIFAC_S07_154/bshomali/HF_cache"
+# Every path below can be overridden by an environment variable (EVAL_*), so the same script runs
+# on clusters other than Leonardo. Unset, the Leonardo defaults apply.
+HF_CACHE = os.environ.get("EVAL_HF_CACHE", "/leonardo_work/AIFAC_S07_154/bshomali/HF_cache")
 os.environ["HF_HOME"] = HF_CACHE
 os.environ["HF_DATASETS_CACHE"] = HF_CACHE
 os.environ["HF_HUB_OFFLINE"] = "1"
 os.environ["TRANSFORMERS_OFFLINE"] = "1"
 os.environ["HF_DATASETS_OFFLINE"] = "1"
 
-sys.path.insert(0, "/leonardo_work/AIFAC_S07_154/bshomali/modalities/olmes")
+sys.path.insert(0, os.environ.get("EVAL_OLMES_SRC", "/leonardo_work/AIFAC_S07_154/bshomali/modalities/olmes"))
 from oe_eval.launch import resolve_task_suite
 from oe_eval.configs.task_suites import TASK_SUITE_CONFIGS
 from olmes_evaluator import evaluate_modalities_checkpoint, evaluate_hf_checkpoint
@@ -48,9 +50,14 @@ ENTITY = "behzadshomali"
 TRAINING_PROJECT = "loop_MTP_paper"
 EVAL_PROJECT = "loop_MTP_paper_evals"
 PROJECT = EVAL_PROJECT  # backwards-compat alias
-CHECKPOINTS_ROOT = "/leonardo_work/AIFAC_S07_154/bshomali/checkpoints"
-CHECKPOINTS_ROOT_FALLBACK = "/leonardo_scratch/large/userexternal/bshomali/checkpoints"
-BENCHMARK_ROOT = "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v6"
+CHECKPOINTS_ROOT = os.environ.get("EVAL_CHECKPOINTS_ROOT", "/leonardo_work/AIFAC_S07_154/bshomali/checkpoints")
+CHECKPOINTS_ROOT_FALLBACK = os.environ.get(
+    "EVAL_CHECKPOINTS_ROOT_FALLBACK", "/leonardo_scratch/large/userexternal/bshomali/checkpoints"
+)
+# Kept separate from the BPB results root: both write <run_id>/step_<N>/all_results.json.
+BENCHMARK_ROOT = os.environ.get(
+    "EVAL_ACC_BENCHMARK_ROOT", "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v6"
+)
 # WARNING: 1024 is below the models' trained sequence_length of 2048, and
 # contexts are truncated to max_length - max_gen_toks. At max_gen_toks=512 that
 # leaves a 512-token prompt, which cuts roughly half the examples out of an
@@ -63,7 +70,10 @@ BENCHMARK_ROOT = "/leonardo_work/AIFAC_S07_154/bshomali/benchmarks_v6"
 MAX_LENGTH = 1024
 
 # Directory where offline W&B run data will be stored.
-WANDB_OFFLINE_DIR = "/leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/"
+WANDB_OFFLINE_DIR = os.environ.get(
+    "EVAL_WANDB_OFFLINE_DIR",
+    "/leonardo_work/AIFAC_S07_154/bshomali/wandb_storage/offline_downstream_evaluations_final/",
+)
 
 # Only math_ac, full evaluation (no limit)
 TASKS_TO_RUN = ["modalities::math_ac", "modalities:base_easy:qa_rc"]
